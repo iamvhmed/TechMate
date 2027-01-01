@@ -1,114 +1,116 @@
-# TechMate
+# Cleaner Mate
 
-[![Latest Release](https://img.shields.io/github/v/release/iamvhmed/TechMate?label=Download&color=10B981)](https://github.com/iamvhmed/TechMate/releases/latest)
-[![Platform](https://img.shields.io/badge/Platform-Windows%2011%20%2F%2010%20x64-0078D4)](https://github.com/iamvhmed/TechMate/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-38BDF8.svg)](LICENSE)
+[![Latest Release](https://img.shields.io/github/v/release/iamvhmed/CleanerMate?label=Download%20v2.2.0&style=for-the-badge&color=3B82F6)](https://github.com/iamvhmed/CleanerMate/releases/latest)
+[![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64)-2563EB?style=for-the-badge)](https://github.com/iamvhmed/CleanerMate/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0F172A?style=for-the-badge)](LICENSE)
 
 <p align="center">
-  <img src="TechMate/Assets/techmate.png" alt="TechMate Emblem" width="108" />
-  &nbsp;&nbsp;&nbsp;
-  <img src="TechMate/Assets/techmate_mascot.png" alt="TechMate Mascot" height="140" />
+  <img src="CleanerMate/Assets/cleanermate.png" alt="Cleaner Mate Icon" width="124" />
 </p>
 
-**TechMate** is a lightweight, native Windows 11 system maintenance utility handcrafted in C# and .NET 8 (WPF). Paired with its friendly curly-haired engineer companion, TechMate safely trims unused background memory without interrupting active work, reclaims wasted `C:` drive cache and temporary storage without touching personal files, and surfaces large unused applications using real Windows execution telemetry.
+**Cleaner Mate** is a lightweight, open-source Windows 11 RAM optimizer, safe `C:` drive cleaner, and heavy unused application analyzer built natively in C# and .NET 8 WPF by **Ahmed Farahat**.
+
+Designed as a fast, zero-bloat alternative to traditional PC suites, Cleaner Mate runs quietly in the background (`< 40 MB` RAM, `< 0.2%` idle CPU) with zero ads, zero telemetry, SSD-preserving defaults, and strict protection for your personal files.
 
 ---
 
-## Download
+## Download Cleaner Mate `v2.2.0` (Windows 10/11 64-bit)
 
-Get the latest prebuilt Windows x64 binaries from the [**Official Releases Page**](https://github.com/iamvhmed/TechMate/releases/latest):
+Grab the latest ready-to-run package from [**GitHub Releases (`releases/latest`)**](https://github.com/iamvhmed/CleanerMate/releases/latest):
 
-| Package | Best For | Prerequisites |
-| :--- | :--- | :--- |
-| **`TechMate-v2.1.0-win-x64-standalone.zip`** *(Recommended)* | Plug-and-play on any 64-bit Windows 10/11 PC | **None** (self-contained single executable) |
-| **`TechMate-v2.1.0-win-x64-lite.zip`** | Smallest download size | [.NET 8 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/8.0) |
-| **`SHA256SUMS.txt`** | Verifying archive integrity before running | `Get-FileHash <zip> -Algorithm SHA256` |
+| Package | Download Size | Prerequisites | Best For |
+| --- | --- | --- | --- |
+| **`CleanerMate-v2.2.0-win-x64-standalone.zip`** *(Recommended)* | ~63.6 MB | **None** (100% self-contained) | Instant setup on any Windows 10/11 64-bit PC |
+| **`CleanerMate-v2.2.0-win-x64-lite.zip`** | ~0.8 MB | [.NET 8 Desktop Runtime (x64)](https://dotnet.microsoft.com/en-us/download/dotnet/8.0) | Smallest download when .NET 8 Desktop Runtime is already installed |
 
-### Quick Start
-1. Download and extract **`TechMate-v2.1.0-win-x64-standalone.zip`** to a permanent folder (for example `%LOCALAPPDATA%\TechMate\App`).
-2. Launch **`TechMate.exe`** (runs with Administrator privileges so standby memory purge, `DISM`, and SSD `ReTrim` work seamlessly).
-3. Keep **Start Silently with Windows** enabled to register the `TechMate AutoStart` Task Scheduler task (`RunLevel = HighestAvailable`, battery-friendly) so TechMate starts silently as Admin on every boot with **zero UAC prompts**.
-
-> **Windows SmartScreen Note:** TechMate is an independent open-source utility distributed without a paid code-signing certificate. On first launch, Windows Defender SmartScreen may show *"Windows protected your PC"*. Click **More info → Run anyway**, verify your download against `SHA256SUMS.txt`, or inspect the source code and build it locally with `dotnet build`.
+> **Windows SmartScreen & Checksum Verification:**
+> Cleaner Mate is an independent open-source project distributed without a paid commercial Authenticode certificate, so Windows SmartScreen may display an *"Unrecognized app"* prompt on first launch. Click **More info → Run anyway**, verify your download against `SHA256SUMS.txt` (`Get-FileHash <file.zip> -Algorithm SHA256`), or build directly from source below.
 
 ---
 
-## Meet TechMate
+## What Makes Cleaner Mate Different
 
-TechMate's curly-haired engineer companion lives cleanly inside the interface and reacts in real time to your PC's health across **5 live micro-animated states**:
+### 1. Monochrome Character Identity & Smart Header Advisor
+- **Header Mascot Advisor:** A compact animated character head in the top bar paired with a clickable speech-bubble pill that recommends only what actually matters right now (e.g., high RAM load or `>= 1 GB` reclaimable `C:` cache) in clear English or polite everyday Egyptian Arabic (`AR | EN`).
+- **Live Running Character in the System Tray:** Instead of a static tray icon, Cleaner Mate runs in your notification area at a speed driven by real RAM + CPU load:
+  - **Healthy (`< 65%`):** Smooth, energetic running stride (`~120 ms`/frame)
+  - **Moderate Load (`65%–79%`):** Slower tired jog with warm amber ring (`~240 ms`/frame)
+  - **Heavy Load (`>= 80%`):** Exhausted slow shuffle with red alert ring (`~440 ms`/frame)
+  - Pre-rendered into a fixed 12-icon `HICON` pool at startup (**0 GDI handle growth**).
 
-- **Chill & Relaxed (`مأنتخ ورايق`):** Gently floating when RAM usage is healthy (`< 65%`).
-- **Sweating / High RAM (`بينهج وعرقان`):** Wiping sweat with an urgent red pulse when memory climbs high (`>= 80%` or above threshold).
-- **Tinkering with Wrench (`بيصلّح بمفتاح الربط`):** Active tinkering motion with golden sparkle bursts while scanning or cleaning RAM and `C:` caches.
-- **Victory Dance (`بيرقص فرحان بالنضافة`):** Joyful celebration bounce with a floating `+X.XX GB Freed` badge after every successful cleanup.
-- **Idle Sleep (`نايم ومريّح`):** Slow gentle breathing and floating `Z z z` cues while snoozing in the background.
+### 2. Streamlined Appearance & Windows 11 Fluent Craft
+- **Smart Dark & Light Mode:** Comfortable dark charcoal/slate (`#14171E` background, `#1C2029` cards, `#262C38` elevated controls) or crisp Light Mode (`#F5F7FA` / `#FFFFFF`), plus a single **Accent Color** button with 6 curated accents (Modern Blue `#3B82F6` default, Cyan, Emerald, Violet, Amber, Monochrome).
+- **Desktop-Pinned Floating Capsule (`104 × 30 px`):** Frosted pill pinned strictly to the Windows desktop layer (never floats over active apps) with live RAM `%` and 1-click cleanup.
+- **Bilingual (`AR | EN`):** Instant runtime switching between English and respectful everyday Egyptian Arabic while keeping all numbers, sizes, percentages, and `YYYY-MM-DD` dates in crisp Western digits.
 
----
-
-## Key Features
-
-- **Polished Windows 11 Fluent UI & 10-Color Live Theme System**
-  - Clean 3-tab interface built with custom Windows 11 Fluent controls, clear typography hierarchy (`Segoe UI Variable`), and 3-tier buttons.
-  - **10 Instant Live Themes** with WCAG-calibrated contrast: **Emerald Pulse**, **Ocean Blue**, **Royal Violet**, **Crimson Rose**, **Sunset Amber**, **Arctic Cyan**, **Volt Lime**, **Warm Coral**, **Graphite Mono**, and **Frost Light**.
-  - Sync the Floating Desktop Capsule with the app theme or choose an independent capsule theme on the fly.
-
-- **Instant Bilingual Interface (`EN` / `مصري`)**
-  - Switch between **English** and natural **Egyptian Arabic (`ar-EG`)** instantly from the top header with full `RightToLeft` / `LeftToRight` adaptation while keeping technical terms, dates (`YYYY-MM-DD`), and numbers in crisp Western (`en-US`) format.
-
-- **Safe Native RAM Optimization**
-  - Trims idle background working sets via Win32 `EmptyWorkingSet` and optionally clears cached Windows Standby List pages via NT `NtSetSystemInformation`.
-  - Automatically detects and protects the currently focused foreground window (`GetForegroundWindow`) and critical Windows system processes so games, editors, and calls never stutter.
-  - SSD-friendly auto-clean schedules (**Smart Threshold + 15 min / 30 min Cooldown** or **30 min / 60 min Periodic**) that avoid unnecessary SSD pagefile writes.
-
-- **Ultra-Compact Desktop Capsule (`104 × 30 px`) & Pulsing Tray Orb**
-  - Frosted-glass pill pinned directly to the Windows 11 Desktop layer (`HWND_BOTTOM`) — stays visible on the desktop (including `Win + D`) and never floats over open applications.
-  - Notification-area status orb pulses **Green (`#10B981`)** gently when chill, **Amber (`#F59E0B`)** faster when busy, and **Red (`#EF4444`)** urgently when RAM is high — backed by a pre-rendered 24-frame `HICON` pool guaranteeing **zero GDI handle growth** and `< 0.2%` CPU usage.
-
-- **Deep Safe `C:` Cleanup & 30-Day Monthly Auto-Clean**
-  - Previews exact reclaimable space across 6 safe categories before deleting:
-    1. User & Windows Temp files (`%TEMP%`, `C:\Windows\Temp`, `> 24h` old)
-    2. Windows Update download cache (`SoftwareDistribution\Download`)
-    3. Delivery Optimization cache
-    4. Windows Error Reporting (`WER`), crash dumps, and stale `CBS` logs (`> 7 days`)
-    5. DirectX / GPU shader caches (`D3DSCache`, NVIDIA/AMD/Intel) & Explorer thumbnail cache
-    6. Windows Component Store cleanup (`DISM /StartComponentCleanup`) + SSD `ReTrim`
-  - **Hard Safety Guarantees:** Strictly protects `Downloads`, `Recycle Bin`, browser passwords/cookies/sessions, personal folders (`Documents`, `Desktop`, `Pictures`, `Videos`, `Music`), and skips all NTFS symlinks, junctions, and mount points (`FileAttributes.ReparsePoint`).
-  - **SSD Hardware Guard:** Queries `IOCTL_STORAGE_QUERY_PROPERTY` and runs `ReTrim` exclusively on SSD/NVMe drives — never defragments solid-state drives.
-
-- **Large Unused Applications Analyzer**
-  - Scans 64-bit `HKLM`, 32-bit `WOW6432Node`, `HKCU` Uninstall keys, and MSIX packages with deduplication and strict root-folder guards.
-  - Cross-references executables against read-only Windows `Prefetch`, `BAM`, and `UserAssist` timestamps without fabricating dates, with one-click **Open Folder** and official **Uninstall** buttons.
+### 3. Safe Native Optimization Engine
+- **Non-Disruptive RAM Optimization:** Uses Win32 `EmptyWorkingSet` and optional `NtSetSystemInformation` Standby List purging while **automatically excluding your active foreground window** and critical Windows processes so active work or games never stutter.
+- **Safe `C:` Cleanup & 30-Day Monthly Auto-Clean:** Scans and cleans User/Windows Temp (>24h), Windows Update download cache, Delivery Optimization cache, WER/CrashDumps/old CBS logs, GPU Shader & Explorer thumbnail caches, and optional `DISM /StartComponentCleanup` + **SSD-only `ReTrim`** (never defragments SSDs).
+- **Strict File Safety Boundaries:** Hard-coded path and NTFS `ReparsePoint` guards ensure **`Downloads`**, **`Recycle Bin`**, browser logins/cookies/sessions, and personal folders are **never** touched.
+- **Large Unused Apps Analyzer:** Deduplicated Win32 Registry + MSIX scanner combining bounded folder size measurement with read-only Windows Prefetch, BAM, and UserAssist execution timestamps.
+- **Permanent Silent Admin Startup:** Registers `\CleanerMate AutoStart` in Windows Task Scheduler (`ONLOGON`, `RunLevel = HighestAvailable`, battery-friendly) so Cleaner Mate starts elevated at login without UAC prompts.
 
 ---
 
-## Tech Stack
+## Cleaner Mate vs. Traditional PC Utilities
 
-- **Runtime & UI:** C# 12, .NET 8 (`net8.0-windows`), WPF Fluent UI (`Styles/FluentStyles.xaml`, `ThemeService.cs`, `MascotAnimator.cs`, `MascotWidget.xaml`) + `System.Windows.Forms.NotifyIcon` (`PerMonitorV2` High-DPI)
-- **Native Interop (`Core/NativeMethods.cs`):** `GlobalMemoryStatusEx`, `GetSystemTimes`, `GetLastInputInfo`, `OpenProcess`, `EmptyWorkingSet`, `NtSetSystemInformation`, `AdjustTokenPrivileges`, `DeviceIoControl` (`IOCTL_STORAGE_QUERY_PROPERTY`), `SetWindowLongPtr`, `WM_WINDOWPOSCHANGING` (`HWND_BOTTOM`), `SetWinEventHook`, `GetGuiResources`, and `DestroyIcon`.
-- **Automated Verification (`TechMate.Tests`):** xUnit test suite verifying mascot state transitions, circular icon alpha & 7-size `.ico`, zero-GDI-leak tray orb frames, all 10 live themes, RAM trimming & schedule modes, NTFS junction & `Downloads`/`Recycle Bin` protection, 30-day scheduler math, unused-app guards, bilingual parity, and end-to-end STA UI execution.
+| Feature / Guarantee | **Cleaner Mate** | CCleaner | Wise Care 365 | MS PC Manager |
+| --- | :---: | :---: | :---: | :---: |
+| Zero Ads, Popups & Paid Upsells | **Yes** | No | No | Yes |
+| Zero Telemetry & Background Tracking | **Yes** | No | No | No |
+| 100% Open-Source Code | **Yes** | No | No | No |
+| Featherlight Footprint (`< 40 MB` RAM) | **Yes** | No | No | No |
+| SSD-Safe Cooldowns & `ReTrim` Only | **Yes** | No | No | Yes |
+| Always Protects `Downloads` & `Recycle Bin` | **Yes** | No | No | No |
+| Egyptian Arabic + English Fluent UI | **Yes** | No | No | No |
 
 ---
 
-## Build From Source
+## Tech Stack & Project Structure
+
+- **Runtime & UI:** C# 12, .NET 8 (`net8.0-windows`), WPF (`FluentStyles.xaml` custom templates), Windows Forms `NotifyIcon`
+- **Native Interop:** `psapi.dll` (`EmptyWorkingSet`), `ntdll.dll` (`NtSetSystemInformation`), `kernel32.dll` (`GlobalMemoryStatusEx`, `GetSystemTimes`, `DeviceIoControl` storage TRIM/seek-penalty descriptors), `user32.dll`, `dwmapi.dll`
+
+```text
+CleanerMate.sln
+├── CleanerMate/
+│   ├── Assets/          # Circular cleanermate.ico/.png + Mascot/ transparent PNG frames
+│   ├── Core/            # NativeMethods, MemoryCleaner, DeepDiskCleaner, DriveMediaDetector,
+│   │                    # UnusedAppsScanner, PrivilegeManager, StartupManager
+│   ├── Services/        # MonitorService, SettingsService, ThemeService, LocalizationService,
+│   │                    # MonthlyCleanScheduler, LogService
+│   ├── Styles/          # FluentStyles.xaml (Smart Dark/Light, custom ComboBox & controls)
+│   └── UI/              # SettingsWindow, HeaderMascotAdvisor, MascotAdvisorLogic,
+│                        # FloatingCapsuleWindow, TrayIconManager, TrayIconFrameCache
+└── CleanerMate.Tests/   # xUnit automated verification suite (assets, GDI, safety, STA UI)
+```
+
+## Build & Run from Source
+
+### Prerequisites
+- Windows 10 or Windows 11 (x64)
+- [.NET 8 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/8.0)
 
 ```powershell
-# 1. Build Release solution (0 warnings, 0 errors)
-dotnet build TechMate.sln -c Release
+git clone https://github.com/iamvhmed/CleanerMate.git
+cd CleanerMate
 
-# 2. Run automated test suite
-dotnet test TechMate.sln -c Release
+# Build Release (0 warnings, 0 errors)
+dotnet build CleanerMate.sln -c Release
 
-# 3. Publish standalone single-file executable (win-x64)
-dotnet publish TechMate\TechMate.csproj -c Release -r win-x64 --self-contained true `
-  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
+# Run automated verification suite
+dotnet test CleanerMate.sln -c Release
+
+# Publish standalone single-file executable
+dotnet publish CleanerMate/CleanerMate.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o ./publish
 ```
 
 ---
 
-## License
+## Author & Links
 
-Released under the [MIT License](LICENSE).
+Crafted by **Ahmed Farahat**
+- **GitHub:** [github.com/iamvhmed](https://github.com/iamvhmed)
+- **Portfolio:** [ahmedayman.me](https://ahmedayman.me)
 
-## Author
-
-Developed and maintained by **Ahmed Farahat**.
+Licensed under the [MIT License](LICENSE).
