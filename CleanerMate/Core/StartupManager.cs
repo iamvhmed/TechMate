@@ -179,6 +179,81 @@ namespace CleanerMate.Core
         }
 
         /// <summary>
+        /// Silent uninstall cleanup invoked via "--uninstall-cleanup" (by Inno Setup uninstaller or portable users).
+        /// Removes the scheduled logon task, HKCU Run entry, and Start Menu / Desktop shortcuts cleanly.
+        /// </summary>
+        public static void PerformUninstallCleanup()
+        {
+            // 1. Remove HKCU Run value if present
+            try
+            {
+                using RegistryKey? runKey = Registry.CurrentUser.OpenSubKey(
+                    @"Software\Microsoft\Windows\CurrentVersion\Run",
+                    writable: true);
+                runKey?.DeleteValue("CleanerMate", throwOnMissingValue: false);
+                runKey?.DeleteValue("Cleaner Mate", throwOnMissingValue: false);
+            }
+            catch
+            {
+                // Ignore if absent.
+            }
+
+            // 2. Remove Start Menu & Desktop shortcuts
+            string[] shortcutFolders =
+            {
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Microsoft", "Windows", "Start Menu", "Programs"),
+                Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)
+            };
+
+            string[] shortcutNames = { "Cleaner Mate.lnk", "CleanerMate.lnk" };
+            foreach (string folder in shortcutFolders)
+            {
+                if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
+                {
+                    continue;
+                }
+
+                foreach (string lnk in shortcutNames)
+                {
+                    try
+                    {
+                        string path = Path.Combine(folder, lnk);
+                        if (File.Exists(path))
+                        {
+                            File.Delete(path);
+                        }
+                    }
+                    catch
+                    {
+                        // Ignore locked or missing shortcut.
+                    }
+                }
+            }
+
+            // 3. Remove scheduled task silently when running elevated
+            if (PrivilegeManager.IsProcessElevated())
+            {
+                try
+                {
+                    using Process? p = Process.Start(new ProcessStartInfo
+                    {
+                        FileName = "schtasks.exe",
+                        Arguments = $"/Delete /TN \"{TaskName}\" /F",
+                        UseShellExecute = false,
+                        CreateNoWindow = true,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true
+                    });
+                    p?.WaitForExit(5000);
+                }
+                catch
+                {
+                    // Ignore if task was never registered.
+                }
+            }
+        }
+
+        /// <summary>
         /// Cleanly retires legacy RamPulse and ClearCore startup tasks, shortcuts, registry entries,
         /// and running background instances so only TechMate runs.
         /// </summary>

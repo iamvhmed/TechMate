@@ -19,6 +19,7 @@ namespace CleanerMate.UI
     {
         public const string AuthorGitHubUrl = "https://github.com/iamvhmed";
         public const string AuthorPortfolioUrl = "https://ahmedayman.me";
+        public const string IssuesUrl = UpdateCheckService.IssuesPageUrl;
 
         private readonly SettingsService _settingsService;
         private readonly MonitorService _monitorService;
@@ -26,6 +27,7 @@ namespace CleanerMate.UI
         private readonly DeepDiskCleaner _diskCleaner;
         private readonly UnusedAppsScanner _appsScanner;
         private readonly ThemeService _themeService;
+        private readonly UpdateCheckService _updateCheckService;
 
         private readonly ObservableCollection<string> _exclusions = new ObservableCollection<string>();
         private readonly ObservableCollection<InstalledAppInfo> _displayedApps = new ObservableCollection<InstalledAppInfo>();
@@ -33,9 +35,11 @@ namespace CleanerMate.UI
         private readonly Dictionary<string, Button> _accentSwatchButtons = new Dictionary<string, Button>(StringComparer.OrdinalIgnoreCase);
 
         private IReadOnlyList<InstalledAppInfo> _allScannedApps = Array.Empty<InstalledAppInfo>();
+        private UpdateCheckResult? _lastUpdateCheckResult;
         private long _latestReclaimableDiskBytes;
         private bool _appsLoadedOnce;
         private bool _isDiskWorking;
+        private bool _isCheckingUpdates;
         private bool _isInitializing = true;
 
         public SettingsWindow(
@@ -44,7 +48,8 @@ namespace CleanerMate.UI
             MemoryCleaner memoryCleaner,
             DeepDiskCleaner diskCleaner,
             UnusedAppsScanner appsScanner,
-            ThemeService themeService)
+            ThemeService themeService,
+            UpdateCheckService? updateCheckService = null)
         {
             _settingsService = settingsService;
             _monitorService = monitorService;
@@ -52,6 +57,7 @@ namespace CleanerMate.UI
             _diskCleaner = diskCleaner;
             _appsScanner = appsScanner;
             _themeService = themeService;
+            _updateCheckService = updateCheckService ?? new UpdateCheckService();
 
             InitializeComponent();
 
@@ -473,6 +479,7 @@ namespace CleanerMate.UI
                 UpdateAdminBadge();
                 UpdateAppearanceVisuals();
                 UpdateMonthlyScheduleTexts();
+                RefreshUpdateStatusVisuals();
                 SyncHeaderAdvisor();
                 FooterStatusText.Text = LocalizationService.Instance["StatusReady"];
                 ApplyAppFiltersAndSorting();
@@ -968,6 +975,124 @@ namespace CleanerMate.UI
             }
         }
 
+        private async void OnCheckUpdatesClick(object sender, RoutedEventArgs e)
+        {
+            await RunUpdateCheckFromUiAsync();
+        }
+
+        internal async Task<UpdateCheckResult> RunUpdateCheckFromUiAsync(Version? currentVersionOverride = null)
+        {
+            if (_isCheckingUpdates)
+            {
+                return _lastUpdateCheckResult ?? new UpdateCheckResult(
+                    UpdateCheckStatus.Error,
+                    UpdateCheckService.FormatSemanticVersion(UpdateCheckService.GetCurrentAppVersion()),
+                    UpdateCheckService.FormatSemanticVersion(UpdateCheckService.GetCurrentAppVersion()),
+                    UpdateCheckService.FallbackReleasesPageUrl);
+            }
+
+            _isCheckingUpdates = true;
+            CheckUpdatesButton.IsEnabled = false;
+            DownloadUpdateButton.Visibility = Visibility.Collapsed;
+            UpdateStatusText.Text = LocalizationService.Instance["UpdateChecking"];
+            UpdateStatusText.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+
+            try
+            {
+                UpdateCheckResult res = await _updateCheckService
+                    .CheckForUpdatesAsync(currentVersionOverride)
+                    .ConfigureAwait(true);
+
+                _lastUpdateCheckResult = res;
+                _isCheckingUpdates = false;
+                RefreshUpdateStatusVisuals();
+                return res;
+            }
+            finally
+            {
+                _isCheckingUpdates = false;
+                CheckUpdatesButton.IsEnabled = true;
+            }
+        }
+
+        private void RefreshUpdateStatusVisuals()
+        {
+            if (_isCheckingUpdates)
+            {
+                UpdateStatusText.Text = LocalizationService.Instance["UpdateChecking"];
+                DownloadUpdateButton.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            if (_lastUpdateCheckResult == null)
+            {
+                UpdateStatusText.Text = string.Empty;
+                DownloadUpdateButton.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            LocalizationService loc = LocalizationService.Instance;
+            switch (_lastUpdateCheckResult.Status)
+            {
+                case UpdateCheckStatus.UpToDate:
+                    UpdateStatusText.Text = string.Format(
+                        CultureInfo.InvariantCulture,
+                        loc["UpdateLatest"],
+                        _lastUpdateCheckResult.CurrentVersionText);
+                    UpdateStatusText.SetResourceReference(TextBlock.ForegroundProperty, "SuccessBrush");
+                    DownloadUpdateButton.Visibility = Visibility.Collapsed;
+                    break;
+
+                case UpdateCheckStatus.UpdateAvailable:
+                    UpdateStatusText.Text = string.Format(
+                        CultureInfo.InvariantCulture,
+                        loc["UpdateAvailable"],
+                        _lastUpdateCheckResult.LatestVersionText);
+                    UpdateStatusText.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+                    DownloadUpdateButton.Tag = _lastUpdateCheckResult.ReleaseUrl;
+                    DownloadUpdateButton.ToolTip = _lastUpdateCheckResult.ReleaseUrl;
+                    DownloadUpdateButton.Visibility = Visibility.Visible;
+                    break;
+
+                default:
+                    UpdateStatusText.Text = loc["UpdateError"];
+                    UpdateStatusText.SetResourceReference(TextBlock.ForegroundProperty, "WarningBrush");
+                    DownloadUpdateButton.Visibility = Visibility.Collapsed;
+                    break;
+            }
+        }
+
+        private void OnOpenLogsClick(object sender, RoutedEventArgs e)
+        {
+            _ = CrashLogger.TryOpenLogsFolder();
+        }
+
+        internal void ApplyShowcaseSampleState(
+            SystemMetricsSnapshot sampleMetrics,
+            bool forceAdminVerified = true,
+            UpdateCheckResult? sampleUpdateState = null)
+        {
+            List<string> sampleProcs = new List<string> { "chrome", "code", "discord", "obs64", "spotify" };
+            RunningProcessPicker.ItemsSource = sampleProcs;
+            RunningProcessPicker.SelectedIndex = 0;
+
+            if (forceAdminVerified)
+            {
+                AdminBadgeText.Text = LocalizationService.Instance["AdminVerified"];
+                AdminBadgeBorder.SetResourceReference(Border.BackgroundProperty, "AccentSoftBrush");
+                AdminBadgeBorder.SetResourceReference(Border.BorderBrushProperty, "AccentBorderBrush");
+                AdminBadgeText.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+            }
+
+            if (sampleUpdateState != null)
+            {
+                _lastUpdateCheckResult = sampleUpdateState;
+                RefreshUpdateStatusVisuals();
+            }
+
+            ApplyMetrics(sampleMetrics);
+        }
+
         private void OnExternalLinkButtonClick(object sender, RoutedEventArgs e)
         {
             if (sender is Button { Tag: string url } && IsAllowedExternalUrl(url))
@@ -1013,6 +1138,7 @@ namespace CleanerMate.UI
         {
             HeaderAdvisor.RecommendationUpdated -= OnAdvisorRecommendationUpdated;
             HeaderAdvisor.Cleanup();
+            _updateCheckService.Dispose();
             _monitorService.MetricsUpdated -= OnMetricsUpdated;
             _monitorService.RamCleanCompleted -= OnRamCleanCompleted;
             _monitorService.DiskCleanCompleted -= OnDiskCleanCompleted;

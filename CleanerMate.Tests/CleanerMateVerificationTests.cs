@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -63,6 +66,137 @@ namespace CleanerMate.Tests
             }
 
             return false;
+        }
+
+        [Fact]
+        public async Task Single_Instance_Manager_Enforces_Mutex_And_Delivers_NamedPipe_Activate_Signal()
+        {
+            string uniqueId = Guid.NewGuid().ToString("N");
+            string mutexName = $@"Local\CleanerMate_TestMutex_{uniqueId}";
+            string pipeName = $"CleanerMate_TestPipe_{uniqueId}";
+
+            TaskCompletionSource<bool> activatedTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            using (SingleInstanceManager primary = new SingleInstanceManager(mutexName, pipeName))
+            {
+                Assert.True(primary.TryAcquire());
+                Assert.True(primary.IsPrimaryInstance);
+
+                primary.ActivationRequested += (_, _) => activatedTcs.TrySetResult(true);
+                primary.StartActivationPipeServer();
+
+                using (SingleInstanceManager secondary = new SingleInstanceManager(mutexName, pipeName))
+                {
+                    Assert.False(secondary.TryAcquire(waitBriefly: false));
+                    Assert.False(secondary.IsPrimaryInstance);
+                }
+
+                await Task.Delay(60);
+                bool signaled = SingleInstanceManager.TrySignalExistingInstance(pipeName, timeoutMs: 1500);
+                Assert.True(signaled);
+
+                Task completed = await Task.WhenAny(activatedTcs.Task, Task.Delay(2500));
+                Assert.Same(activatedTcs.Task, completed);
+                Assert.True(await activatedTcs.Task);
+            }
+
+            using (SingleInstanceManager replacement = new SingleInstanceManager(mutexName, pipeName))
+            {
+                Assert.True(replacement.TryAcquire());
+            }
+        }
+
+        [Fact]
+        public void Crash_Logger_Formats_Report_Sanitizes_UserProfile_And_Usernames_And_Rotates_At_Cap()
+        {
+            string tempDir = Path.Combine(Path.GetTempPath(), $"CleanerMate_CrashTest_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(tempDir);
+            try
+            {
+                CrashLogger logger = new CrashLogger(customLogDirectory: tempDir, maxFileBytes: 1800, appVersionOverride: "2.3.0");
+                string realProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                string realUser = Environment.UserName;
+
+                Exception fakeEx = new InvalidOperationException(
+                    $@"Failed reading {realProfile}\AppData\Local\CleanerMate\settings.json and C:\Users\PrivatePerson\Desktop\notes.txt for account {realUser}");
+
+                logger.LogException("DispatcherTest", fakeEx, isTerminating: false);
+                Assert.True(File.Exists(logger.CrashLogPath));
+
+                string content = File.ReadAllText(logger.CrashLogPath);
+                Assert.Contains("Cleaner Mate    : v2.3.0", content, StringComparison.Ordinal);
+                Assert.Contains("%USERPROFILE%", content, StringComparison.Ordinal);
+                Assert.DoesNotContain("PrivatePerson", content, StringComparison.OrdinalIgnoreCase);
+                if (realUser.Length >= 3)
+                {
+                    Assert.DoesNotContain($@"\Users\{realUser}", content, StringComparison.OrdinalIgnoreCase);
+                }
+
+                string largeMsg = new string('X', 1500);
+                logger.LogException("RotationProbe1", new ApplicationException(largeMsg));
+                logger.LogException("RotationProbe2", new ApplicationException(largeMsg));
+
+                string backupPath = Path.Combine(tempDir, CrashLogger.BackupCrashFileName);
+                Assert.True(File.Exists(backupPath));
+                Assert.True(new FileInfo(logger.CrashLogPath).Length <= 2400);
+            }
+            finally
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+
+        [Fact]
+        public async Task Update_Check_Service_Parses_GitHub_Json_Compares_Semantic_Versions_And_Handles_Failures_Gracefully()
+        {
+            Version current = new Version(2, 3, 0);
+
+            UpdateCheckResult same = UpdateCheckService.EvaluateReleaseJson(
+                """{"tag_name":"v2.3.0","html_url":"https://github.com/iamvhmed/CleanerMate/releases/tag/v2.3.0"}""",
+                current);
+            Assert.Equal(UpdateCheckStatus.UpToDate, same.Status);
+            Assert.Equal("2.3.0", same.LatestVersionText);
+
+            UpdateCheckResult newer = UpdateCheckService.EvaluateReleaseJson(
+                """{"tag_name":"v2.4.0","html_url":"https://github.com/iamvhmed/CleanerMate/releases/tag/v2.4.0"}""",
+                current);
+            Assert.Equal(UpdateCheckStatus.UpdateAvailable, newer.Status);
+            Assert.Equal("2.4.0", newer.LatestVersionText);
+            Assert.Equal("https://github.com/iamvhmed/CleanerMate/releases/tag/v2.4.0", newer.ReleaseUrl);
+
+            UpdateCheckResult older = UpdateCheckService.EvaluateReleaseJson(
+                """{"tag_name":"v2.2.1","html_url":"https://github.com/iamvhmed/CleanerMate/releases/tag/v2.2.1"}""",
+                current);
+            Assert.Equal(UpdateCheckStatus.UpToDate, older.Status);
+
+            using (UpdateCheckService rateLimitedSvc = new UpdateCheckService(new StubHttpHandler((_, _) =>
+                Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden)))))
+            {
+                UpdateCheckResult rateRes = await rateLimitedSvc.CheckForUpdatesAsync(current);
+                Assert.Equal(UpdateCheckStatus.Error, rateRes.Status);
+            }
+
+            using (UpdateCheckService offlineSvc = new UpdateCheckService(new StubHttpHandler((_, _) =>
+                throw new HttpRequestException("Simulated DNS failure"))))
+            {
+                UpdateCheckResult offRes = await offlineSvc.CheckForUpdatesAsync(current);
+                Assert.Equal(UpdateCheckStatus.Error, offRes.Status);
+            }
+        }
+
+        private sealed class StubHttpHandler : HttpMessageHandler
+        {
+            private readonly Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> _responder;
+
+            public StubHttpHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> responder)
+            {
+                _responder = responder;
+            }
+
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            {
+                return _responder(request, cancellationToken);
+            }
         }
 
         [Fact]
@@ -604,13 +738,26 @@ namespace CleanerMate.Tests
                     capsule.UpdateMetrics(monitor.LatestSnapshot);
                     capsule.ShowFreedFlash(new MemoryCleanResult { FreedBytes = 440L * 1024L * 1024L });
 
+                    StubHttpHandler uiUpdateStub = new StubHttpHandler((_, _) =>
+                    {
+                        HttpResponseMessage msg = new HttpResponseMessage(HttpStatusCode.OK)
+                        {
+                            Content = new StringContent(
+                                """{"tag_name":"v2.5.0","html_url":"https://github.com/iamvhmed/CleanerMate/releases/tag/v2.5.0"}""",
+                                Encoding.UTF8,
+                                "application/json")
+                        };
+                        return Task.FromResult(msg);
+                    });
+
                     SettingsWindow settingsWin = new SettingsWindow(
                         settingsSvc,
                         monitor,
                         memCleaner,
                         diskCleaner,
                         appsScanner,
-                        theme);
+                        theme,
+                        new UpdateCheckService(uiUpdateStub));
 
                     // 1. Verify single dynamic mascot head in header (no duplicate static Image) & single-line metrics
                     int directHeaderImages = settingsWin.HeaderGrid.Children.OfType<System.Windows.Controls.Image>().Count();
@@ -621,6 +768,16 @@ namespace CleanerMate.Tests
                     // 2. Verify AR | EN toggle button labels (exact "AR" and "EN")
                     Assert.Equal("AR", settingsWin.LangArabicButton.Content);
                     Assert.Equal("EN", settingsWin.LangEnglishButton.Content);
+
+                    // 2b. Verify Tab 4 v2.3.0 Update Checker, Open Logs & Report Issue controls
+                    Assert.Equal("https://github.com/iamvhmed/CleanerMate/issues", settingsWin.ReportIssueButton.Tag);
+                    Assert.NotNull(settingsWin.OpenLogsButton);
+                    Assert.NotNull(settingsWin.CheckUpdatesButton);
+
+                    UpdateCheckResult uiUpdRes = RunOnDispatcher(() => settingsWin.RunUpdateCheckFromUiAsync(new Version(2, 3, 0)));
+                    Assert.Equal(UpdateCheckStatus.UpdateAvailable, uiUpdRes.Status);
+                    Assert.Equal(Visibility.Visible, settingsWin.DownloadUpdateButton.Visibility);
+                    Assert.Equal("https://github.com/iamvhmed/CleanerMate/releases/tag/v2.5.0", settingsWin.DownloadUpdateButton.Tag);
 
                     // 2. Verify 4 tabs & Why Cleaner Mate? author links
                     Assert.Equal(4, settingsWin.MainTabs.Items.Count);
@@ -702,6 +859,15 @@ namespace CleanerMate.Tests
                 }
                 finally
                 {
+                    try
+                    {
+                        Dispatcher.CurrentDispatcher.InvokeShutdown();
+                    }
+                    catch
+                    {
+                        // Ignore dispatcher teardown race.
+                    }
+
                     try
                     {
                         Directory.Delete(sandbox, recursive: true);

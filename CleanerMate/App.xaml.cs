@@ -4,11 +4,11 @@ using System.IO;
 using System.Linq;
 using System.Runtime;
 using System.Text.Json;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Threading;
 using CleanerMate.Core;
 using CleanerMate.Services;
 using CleanerMate.UI;
@@ -17,12 +17,8 @@ namespace CleanerMate
 {
     public partial class App : Application
     {
-        private const string SingleInstanceMutexName = @"Local\CleanerMate_SingleInstance_Mutex_v2";
-        private const string ActivateEventName = @"Local\CleanerMate_Activate_Event_v2";
-
-        private Mutex? _singleInstanceMutex;
-        private EventWaitHandle? _activateEvent;
-        private CancellationTokenSource? _activateListenerCts;
+        private SingleInstanceManager? _singleInstance;
+        private CrashLogger? _crashLogger;
 
         private SettingsService? _settingsService;
         private LogService? _logService;
@@ -40,10 +36,21 @@ namespace CleanerMate
             base.OnStartup(e);
             RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
 
+            _crashLogger = new CrashLogger();
+            RegisterGlobalExceptionHandlers();
+
             if (TryGetArgValue(e.Args, "--self-check", out string? selfCheckReportPath))
             {
                 int exitCode = RunPublishedBinarySelfCheck(selfCheckReportPath!);
                 Shutdown(exitCode);
+                return;
+            }
+
+            if (e.Args.Any(a => string.Equals(a, "--uninstall-cleanup", StringComparison.OrdinalIgnoreCase)))
+            {
+                StopOtherCleanerMateInstances();
+                StartupManager.PerformUninstallCleanup();
+                Shutdown(0);
                 return;
             }
 
@@ -57,19 +64,33 @@ namespace CleanerMate
                 CleanupRenamedUpdateArtifacts();
             }
 
-            if (!AcquireSingleInstance(waitBriefly: replaceRunning))
+            _singleInstance = new SingleInstanceManager();
+            if (!_singleInstance.TryAcquire(waitBriefly: replaceRunning))
             {
                 if (setupAutostart)
                 {
                     PerformMigrationAndAutostartSetup();
                 }
 
-                SignalExistingInstance();
+                if (!isAutostart && !setupAutostart)
+                {
+                    _ = SingleInstanceManager.TrySignalExistingInstance();
+                    _singleInstance.Dispose();
+                    _singleInstance = null;
+                    Environment.Exit(0);
+                }
+
+                _singleInstance.Dispose();
+                _singleInstance = null;
                 Shutdown(0);
                 return;
             }
 
-            StartActivateListener();
+            _singleInstance.ActivationRequested += (_, _) =>
+            {
+                Dispatcher.BeginInvoke(BringSettingsWindowToForeground);
+            };
+            _singleInstance.StartActivationPipeServer();
 
             _settingsService = new SettingsService();
             AppSettings initialSettings = _settingsService.Current;
@@ -89,6 +110,7 @@ namespace CleanerMate
             if (setupAutostart || PrivilegeManager.IsProcessElevated())
             {
                 StartupManager.MigrateLegacyInstallations();
+                CleanupRenamedUpdateArtifacts();
                 if (setupAutostart || initialSettings.StartWithWindows)
                 {
                     if (StartupManager.RegisterStartup(out string msg))
@@ -103,17 +125,23 @@ namespace CleanerMate
                 }
             }
 
+            if (setupAutostart)
+            {
+                Shutdown(0);
+                return;
+            }
+
             _trayIconManager.CleanRamRequested += (_, _) => _ = RunManualRamCleanAsync();
             _trayIconManager.CleanDiskRequested += (_, _) => _ = RunQuickDiskCleanAsync();
             _trayIconManager.ToggleCapsuleRequested += (_, _) => ToggleFloatingCapsule();
-            _trayIconManager.OpenSettingsRequested += (_, _) => ShowSettingsWindow();
+            _trayIconManager.OpenSettingsRequested += (_, _) => BringSettingsWindowToForeground();
             _trayIconManager.TogglePauseRequested += (_, _) => _monitorService?.TogglePauseOneHour();
             _trayIconManager.ExitRequested += (_, _) => Shutdown();
 
             _capsuleWindow = new FloatingCapsuleWindow(_settingsService);
             _capsuleWindow.CleanRamRequested += (_, _) => _ = RunManualRamCleanAsync();
             _capsuleWindow.CleanDiskRequested += (_, _) => _ = RunQuickDiskCleanAsync();
-            _capsuleWindow.OpenSettingsRequested += (_, _) => ShowSettingsWindow();
+            _capsuleWindow.OpenSettingsRequested += (_, _) => BringSettingsWindowToForeground();
             _capsuleWindow.HideRequested += (_, _) => SetFloatingCapsuleVisible(false);
             _capsuleWindow.ExitRequested += (_, _) => Shutdown();
 
@@ -127,13 +155,44 @@ namespace CleanerMate
                 _capsuleWindow.Show();
             }
 
-            if (!isAutostart && !setupAutostart)
+            if (!isAutostart)
             {
                 ShowSettingsWindow();
             }
 
             _monitorService.Start();
             ScheduleColdPageTrim(1400);
+        }
+
+        private void RegisterGlobalExceptionHandlers()
+        {
+            AppDomain.CurrentDomain.UnhandledException += OnAppDomainUnhandledException;
+            DispatcherUnhandledException += OnDispatcherUnhandledException;
+            TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+        }
+
+        private void UnregisterGlobalExceptionHandlers()
+        {
+            AppDomain.CurrentDomain.UnhandledException -= OnAppDomainUnhandledException;
+            DispatcherUnhandledException -= OnDispatcherUnhandledException;
+            TaskScheduler.UnobservedTaskException -= OnUnobservedTaskException;
+        }
+
+        private void OnAppDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
+        {
+            _crashLogger?.LogException("AppDomain.UnhandledException", e.ExceptionObject as Exception, e.IsTerminating);
+        }
+
+        private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+        {
+            _crashLogger?.LogException("Application.DispatcherUnhandledException", e.Exception, isTerminating: false);
+            e.Handled = true;
+        }
+
+        private void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
+        {
+            _crashLogger?.LogException("TaskScheduler.UnobservedTaskException", e.Exception, isTerminating: false);
+            e.SetObserved();
         }
 
         private static bool TryGetArgValue(string[] args, string flag, out string? value)
@@ -152,9 +211,7 @@ namespace CleanerMate
         }
 
         /// <summary>
-        /// Isolated self-check for verifying standalone/lite single-file release builds:
-        /// loads Smart Dark + Light Mode, all 6 accents, embedded character sprites, TrayIconFrameCache,
-        /// HeaderMascotAdvisor, custom ComboBox templates, and all 4 tabs without modifying user settings.
+        /// Isolated self-check for verifying standalone/lite single-file release builds.
         /// </summary>
         private static int RunPublishedBinarySelfCheck(string reportPath)
         {
@@ -164,6 +221,16 @@ namespace CleanerMate
             {
                 SettingsService settings = new SettingsService(Path.Combine(sandbox, "settings.json"));
                 LogService logs = new LogService(Path.Combine(sandbox, "logs"));
+                CrashLogger crashLogger = new CrashLogger(Path.Combine(sandbox, "logs"));
+                crashLogger.LogException("SelfCheckProbe", new InvalidOperationException(@"C:\Users\SampleUser\probe.txt"));
+                bool crashRedacted = File.Exists(crashLogger.CrashLogPath) &&
+                                     !File.ReadAllText(crashLogger.CrashLogPath).Contains("SampleUser", StringComparison.OrdinalIgnoreCase);
+
+                UpdateCheckResult upd = UpdateCheckService.EvaluateReleaseJson(
+                    """{"tag_name":"v2.3.0","html_url":"https://github.com/iamvhmed/CleanerMate/releases/tag/v2.3.0"}""",
+                    new Version(2, 3, 0));
+                bool updateOk = upd.Status == UpdateCheckStatus.UpToDate;
+
                 MemoryCleaner memCleaner = new MemoryCleaner(logs);
                 DeepDiskCleaner diskCleaner = new DeepDiskCleaner(logs);
                 UnusedAppsScanner appsScanner = new UnusedAppsScanner();
@@ -215,11 +282,13 @@ namespace CleanerMate
 
                 var report = new
                 {
-                    Passed = appliedCombos == 12 && happyOk && tiredOk && workingOk && trayIconsOk && rtlOk && ltrOk && tabCount == 4,
+                    Passed = appliedCombos == 12 && happyOk && tiredOk && workingOk && trayIconsOk && rtlOk && ltrOk && tabCount == 4 && crashRedacted && updateOk,
                     Elevated = PrivilegeManager.IsProcessElevated(),
                     ThemeAccentCombosVerified = appliedCombos,
                     HeaderAdvisorVerified = happyOk && tiredOk && workingOk,
                     TrayRunningFramesVerified = trayIconsOk,
+                    CrashLoggerRedactionVerified = crashRedacted,
+                    UpdateCheckerVerified = updateOk,
                     BilingualSwitchVerified = rtlOk && ltrOk,
                     TabCount = tabCount,
                     ProductName = fvi?.ProductName,
@@ -238,7 +307,7 @@ namespace CleanerMate
             }
             catch (Exception ex)
             {
-                File.WriteAllText(reportPath, JsonSerializer.Serialize(new { Passed = false, Error = ex.ToString() }));
+                File.WriteAllText(reportPath, JsonSerializer.Serialize(new { Passed = false, Error = CrashLogger.SanitizeSensitiveText(ex.ToString()) }));
                 return 2;
             }
             finally
@@ -355,74 +424,6 @@ namespace CleanerMate
             {
                 // Non-critical diagnostic output.
             }
-        }
-
-        private bool AcquireSingleInstance(bool waitBriefly)
-        {
-            _singleInstanceMutex = new Mutex(initiallyOwned: true, SingleInstanceMutexName, out bool createdNew);
-            if (createdNew)
-            {
-                return true;
-            }
-
-            if (!waitBriefly)
-            {
-                _singleInstanceMutex.Dispose();
-                _singleInstanceMutex = null;
-                return false;
-            }
-
-            try
-            {
-                bool acquired = _singleInstanceMutex.WaitOne(TimeSpan.FromSeconds(5));
-                if (!acquired)
-                {
-                    _singleInstanceMutex.Dispose();
-                    _singleInstanceMutex = null;
-                }
-                return acquired;
-            }
-            catch (AbandonedMutexException)
-            {
-                return true;
-            }
-        }
-
-        private static void SignalExistingInstance()
-        {
-            try
-            {
-                using EventWaitHandle evt = EventWaitHandle.OpenExisting(ActivateEventName);
-                evt.Set();
-            }
-            catch
-            {
-                // Existing instance may still be initializing.
-            }
-        }
-
-        private void StartActivateListener()
-        {
-            _activateEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ActivateEventName);
-            _activateListenerCts = new CancellationTokenSource();
-            CancellationToken token = _activateListenerCts.Token;
-
-            Task.Run(() =>
-            {
-                WaitHandle[] handles = { _activateEvent, token.WaitHandle };
-                while (!token.IsCancellationRequested)
-                {
-                    int idx = WaitHandle.WaitAny(handles);
-                    if (idx == 0)
-                    {
-                        Dispatcher.BeginInvoke(ShowSettingsWindow);
-                    }
-                    else
-                    {
-                        break;
-                    }
-                }
-            }, token);
         }
 
         private void OnThemeChanged(object? sender, EventArgs e)
@@ -561,6 +562,10 @@ namespace CleanerMate
                 {
                     _settingsWindow.WindowState = WindowState.Normal;
                 }
+                if (!_settingsWindow.IsVisible)
+                {
+                    _settingsWindow.Show();
+                }
                 _settingsWindow.Activate();
                 return;
             }
@@ -580,6 +585,26 @@ namespace CleanerMate
             _settingsWindow.Show();
         }
 
+        private void BringSettingsWindowToForeground()
+        {
+            ShowSettingsWindow();
+            if (_settingsWindow == null)
+            {
+                return;
+            }
+
+            if (_settingsWindow.WindowState == WindowState.Minimized)
+            {
+                _settingsWindow.WindowState = WindowState.Normal;
+            }
+
+            // Brief Topmost pulse ensures Windows brings the existing elevated window cleanly to front
+            _settingsWindow.Topmost = true;
+            _settingsWindow.Activate();
+            _settingsWindow.Topmost = false;
+            _settingsWindow.Focus();
+        }
+
         private static void ScheduleColdPageTrim(int delayMs)
         {
             _ = Task.Run(async () =>
@@ -595,29 +620,15 @@ namespace CleanerMate
 
         protected override void OnExit(ExitEventArgs e)
         {
-            _activateListenerCts?.Cancel();
-            _activateListenerCts?.Dispose();
-            _activateEvent?.Dispose();
+            UnregisterGlobalExceptionHandlers();
 
             _settingsWindow?.Close();
             _capsuleWindow?.Close();
             _monitorService?.Dispose();
             _trayIconManager?.Dispose();
             _themeService?.Dispose();
-
-            if (_singleInstanceMutex != null)
-            {
-                try
-                {
-                    _singleInstanceMutex.ReleaseMutex();
-                }
-                catch
-                {
-                    // Ignore if not owned.
-                }
-                _singleInstanceMutex.Dispose();
-                _singleInstanceMutex = null;
-            }
+            _singleInstance?.Dispose();
+            _singleInstance = null;
 
             base.OnExit(e);
         }

@@ -1154,79 +1154,165 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- 3. Author & Contact Footer Card (Ahmed Farahat · GitHub & Portfolio) -->
+                        <!-- 3. Updates, Diagnostics & Author Footer Card -->
                         <Border Style="{StaticResource FluentCardStyle}" Margin="0">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <!-- Version Pill + Check for Updates + Status + Conditional Download -->
+                                <Border Background="{DynamicResource InputBgBrush}"
+                                        BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="9"
+                                        Padding="12,9"
+                                        Margin="0,0,0,12">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
 
-                                <StackPanel Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[WhyAuthorTitle]}"
-                                               FontFamily="{StaticResource DisplayFontFamily}"
-                                               FontSize="14.5"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource TextPrimaryBrush}" />
-                                    <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[WhyAuthorDesc]}"
-                                               FontSize="12"
-                                               TextWrapping="Wrap"
-                                               Margin="0,3,0,0"
-                                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                                </StackPanel>
+                                        <Border Grid.Column="0"
+                                                Style="{StaticResource BadgePillStyle}"
+                                                Margin="0,0,10,0">
+                                            <TextBlock x:Name="VersionPillLabel"
+                                                       FlowDirection="LeftToRight"
+                                                       FontFamily="{StaticResource NumericFontFamily}"
+                                                       Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[VersionPillText]}"
+                                                       FontSize="11.5"
+                                                       FontWeight="Bold"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource AccentBrush}" />
+                                        </Border>
 
-                                <StackPanel Grid.Column="1"
-                                            Orientation="Horizontal"
-                                            FlowDirection="LeftToRight"
-                                            VerticalAlignment="Center">
-                                    <!-- GitHub Button: https://github.com/iamvhmed -->
-                                    <Button x:Name="GitHubLinkButton"
-                                            Tag="https://github.com/iamvhmed"
-                                            ToolTip="https://github.com/iamvhmed"
-                                            Height="34"
-                                            Padding="13,0"
-                                            Margin="0,0,8,0"
-                                            Style="{StaticResource SecondaryButtonStyle}"
-                                            Click="OnExternalLinkButtonClick">
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Path Data="M8,0 C3.58,0 0,3.58 0,8 C0,11.54 2.29,14.53 5.47,15.59 C5.87,15.66 6.02,15.42 6.02,15.21 C6.02,15.02 6.01,14.39 6.01,13.72 C4,14.09 3.48,13.23 3.32,12.78 C3.23,12.55 2.84,11.84 2.5,11.65 C2.22,11.5 1.82,11.13 2.49,11.12 C3.12,11.11 3.57,11.7 3.72,11.94 C4.44,13.15 5.59,12.81 6.05,12.6 C6.12,12.08 6.33,11.73 6.56,11.53 C4.78,11.33 2.92,10.64 2.92,7.58 C2.92,6.71 3.23,5.99 3.74,5.43 C3.66,5.23 3.38,4.41 3.82,3.31 C3.82,3.31 4.49,3.1 6.02,4.13 C6.66,3.95 7.34,3.86 8.02,3.86 C8.7,3.86 9.38,3.95 10.02,4.13 C11.55,3.09 12.22,3.31 12.22,3.31 C12.66,4.41 12.38,5.23 12.3,5.43 C12.81,5.99 13.12,6.7 13.12,7.58 C13.12,10.65 11.25,11.33 9.47,11.53 C9.76,11.78 10.01,12.26 10.01,13.01 C10.01,14.08 10,14.94 10,15.21 C10,15.42 10.15,15.67 10.55,15.59 C13.71,14.53 16,11.53 16,8 C16,3.58 12.42,0 8,0 Z"
-                                                  Fill="{DynamicResource TextPrimaryBrush}"
-                                                  Width="15"
-                                                  Height="15"
-                                                  Stretch="Uniform"
-                                                  Margin="0,0,7,0"
-                                                  VerticalAlignment="Center" />
-                                            <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[BtnGitHub]}"
-                                                       FontSize="12.2"
-                                                       FontWeight="SemiBold"
-                                                       VerticalAlignment="Center" />
+                                        <Button x:Name="CheckUpdatesButton"
+                                                Grid.Column="1"
+                                                MinHeight="30"
+                                                Padding="12,0"
+                                                FontSize="12"
+                                                Content="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[BtnCheckUpdates]}"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Click="OnCheckUpdatesClick" />
+
+                                        <TextBlock x:Name="UpdateStatusText"
+                                                   Grid.Column="2"
+                                                   Margin="12,0,10,0"
+                                                   FontSize="12"
+                                                   FontWeight="Medium"
+                                                   VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+
+                                        <Button x:Name="DownloadUpdateButton"
+                                                Grid.Column="3"
+                                                MinHeight="28"
+                                                Padding="12,0"
+                                                Margin="0,0,8,0"
+                                                FontSize="11.8"
+                                                Visibility="Collapsed"
+                                                Content="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[BtnDownloadUpdate]}"
+                                                Style="{StaticResource PrimaryButtonStyle}"
+                                                Click="OnExternalLinkButtonClick" />
+
+                                        <!-- Quick Utility Links: Open Logs & Report Issue -->
+                                        <StackPanel Grid.Column="4"
+                                                    Orientation="Horizontal"
+                                                    VerticalAlignment="Center">
+                                            <Button x:Name="OpenLogsButton"
+                                                    MinHeight="28"
+                                                    Padding="10,0"
+                                                    Margin="0,0,6,0"
+                                                    FontSize="11.5"
+                                                    Content="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[BtnOpenLogs]}"
+                                                    Style="{StaticResource SecondaryButtonStyle}"
+                                                    Click="OnOpenLogsClick" />
+                                            <Button x:Name="ReportIssueButton"
+                                                    Tag="https://github.com/iamvhmed/CleanerMate/issues"
+                                                    ToolTip="https://github.com/iamvhmed/CleanerMate/issues"
+                                                    MinHeight="28"
+                                                    Padding="10,0"
+                                                    FontSize="11.5"
+                                                    Content="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[BtnReportIssue]}"
+                                                    Style="{StaticResource SecondaryButtonStyle}"
+                                                    Click="OnExternalLinkButtonClick" />
                                         </StackPanel>
-                                    </Button>
+                                    </Grid>
+                                </Border>
 
-                                    <!-- Portfolio Button: https://ahmedayman.me -->
-                                    <Button x:Name="PortfolioLinkButton"
-                                            Tag="https://ahmedayman.me"
-                                            ToolTip="https://ahmedayman.me"
-                                            Height="34"
-                                            Padding="13,0"
-                                            Style="{StaticResource PrimaryButtonStyle}"
-                                            Click="OnExternalLinkButtonClick">
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Path Data="M8,0 C3.58,0 0,3.58 0,8 C0,12.42 3.58,16 8,16 C12.42,16 16,12.42 16,8 C16,3.58 12.42,0 8,0 Z M13.9,7 L11.2,7 C11.0,4.9 10.3,3.1 9.3,1.9 C11.6,2.4 13.4,4.4 13.9,7 Z M8,14.2 C7.0,13.0 6.3,11.1 6.1,9 L9.9,9 C9.7,11.1 9.0,13.0 8,14.2 Z M6.1,7 C6.3,4.9 7.0,3.0 8,1.8 C9.0,3.0 9.7,4.9 9.9,7 L6.1,7 Z M6.7,1.9 C5.7,3.1 5.0,4.9 4.8,7 L2.1,7 C2.6,4.4 4.4,2.4 6.7,1.9 Z M2.1,9 L4.8,9 C5.0,11.1 5.7,12.9 6.7,14.1 C4.4,13.6 2.6,11.6 2.1,9 Z M9.3,14.1 C10.3,12.9 11.0,11.1 11.2,9 L13.9,9 C13.4,11.6 11.6,13.6 9.3,14.1 Z"
-                                                  Fill="{DynamicResource AccentFgBrush}"
-                                                  Width="14"
-                                                  Height="14"
-                                                  Stretch="Uniform"
-                                                  Margin="0,0,7,0"
-                                                  VerticalAlignment="Center" />
-                                            <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[BtnPortfolio]}"
-                                                       FontSize="12.2"
-                                                       FontWeight="SemiBold"
-                                                       VerticalAlignment="Center" />
-                                        </StackPanel>
-                                    </Button>
-                                </StackPanel>
-                            </Grid>
+                                <!-- Author Credit & Contact Links (Ahmed Farahat · GitHub & Portfolio) -->
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[WhyAuthorTitle]}"
+                                                   FontFamily="{StaticResource DisplayFontFamily}"
+                                                   FontSize="14.5"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[WhyAuthorDesc]}"
+                                                   FontSize="12"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,3,0,0"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1"
+                                                Orientation="Horizontal"
+                                                FlowDirection="LeftToRight"
+                                                VerticalAlignment="Center">
+                                        <!-- GitHub Button: https://github.com/iamvhmed -->
+                                        <Button x:Name="GitHubLinkButton"
+                                                Tag="https://github.com/iamvhmed"
+                                                ToolTip="https://github.com/iamvhmed"
+                                                Height="34"
+                                                Padding="13,0"
+                                                Margin="0,0,8,0"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Click="OnExternalLinkButtonClick">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Path Data="M8,0 C3.58,0 0,3.58 0,8 C0,11.54 2.29,14.53 5.47,15.59 C5.87,15.66 6.02,15.42 6.02,15.21 C6.02,15.02 6.01,14.39 6.01,13.72 C4,14.09 3.48,13.23 3.32,12.78 C3.23,12.55 2.84,11.84 2.5,11.65 C2.22,11.5 1.82,11.13 2.49,11.12 C3.12,11.11 3.57,11.7 3.72,11.94 C4.44,13.15 5.59,12.81 6.05,12.6 C6.12,12.08 6.33,11.73 6.56,11.53 C4.78,11.33 2.92,10.64 2.92,7.58 C2.92,6.71 3.23,5.99 3.74,5.43 C3.66,5.23 3.38,4.41 3.82,3.31 C3.82,3.31 4.49,3.1 6.02,4.13 C6.66,3.95 7.34,3.86 8.02,3.86 C8.7,3.86 9.38,3.95 10.02,4.13 C11.55,3.09 12.22,3.31 12.22,3.31 C12.66,4.41 12.38,5.23 12.3,5.43 C12.81,5.99 13.12,6.7 13.12,7.58 C13.12,10.65 11.25,11.33 9.47,11.53 C9.76,11.78 10.01,12.26 10.01,13.01 C10.01,14.08 10,14.94 10,15.21 C10,15.42 10.15,15.67 10.55,15.59 C13.71,14.53 16,11.53 16,8 C16,3.58 12.42,0 8,0 Z"
+                                                      Fill="{DynamicResource TextPrimaryBrush}"
+                                                      Width="15"
+                                                      Height="15"
+                                                      Stretch="Uniform"
+                                                      Margin="0,0,7,0"
+                                                      VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[BtnGitHub]}"
+                                                           FontSize="12.2"
+                                                           FontWeight="SemiBold"
+                                                           VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+
+                                        <!-- Portfolio Button: https://ahmedayman.me -->
+                                        <Button x:Name="PortfolioLinkButton"
+                                                Tag="https://ahmedayman.me"
+                                                ToolTip="https://ahmedayman.me"
+                                                Height="34"
+                                                Padding="13,0"
+                                                Style="{StaticResource PrimaryButtonStyle}"
+                                                Click="OnExternalLinkButtonClick">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Path Data="M8,0 C3.58,0 0,3.58 0,8 C0,12.42 3.58,16 8,16 C12.42,16 16,12.42 16,8 C16,3.58 12.42,0 8,0 Z M13.9,7 L11.2,7 C11.0,4.9 10.3,3.1 9.3,1.9 C11.6,2.4 13.4,4.4 13.9,7 Z M8,14.2 C7.0,13.0 6.3,11.1 6.1,9 L9.9,9 C9.7,11.1 9.0,13.0 8,14.2 Z M6.1,7 C6.3,4.9 7.0,3.0 8,1.8 C9.0,3.0 9.7,4.9 9.9,7 L6.1,7 Z M6.7,1.9 C5.7,3.1 5.0,4.9 4.8,7 L2.1,7 C2.6,4.4 4.4,2.4 6.7,1.9 Z M2.1,9 L4.8,9 C5.0,11.1 5.7,12.9 6.7,14.1 C4.4,13.6 2.6,11.6 2.1,9 Z M9.3,14.1 C10.3,12.9 11.0,11.1 11.2,9 L13.9,9 C13.4,11.6 11.6,13.6 9.3,14.1 Z"
+                                                      Fill="{DynamicResource AccentFgBrush}"
+                                                      Width="14"
+                                                      Height="14"
+                                                      Stretch="Uniform"
+                                                      Margin="0,0,7,0"
+                                                      VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[BtnPortfolio]}"
+                                                           FontSize="12.2"
+                                                           FontWeight="SemiBold"
+                                                           VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
