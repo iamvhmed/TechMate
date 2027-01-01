@@ -1,11 +1,9 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 using System.Windows.Threading;
 using CleanerMate.Services;
 
@@ -24,12 +22,13 @@ namespace CleanerMate.UI
 
         private MascotHeadMood _appliedMood = (MascotHeadMood)(-1);
         private bool _appliedBusyAnim;
-        private AdvisorAction _currentAction = AdvisorAction.None;
-        private string _currentMessage = string.Empty;
+        private MascotAdvisorRecommendation _latestRecommendation;
 
         public HeaderMascotAdvisor()
         {
             InitializeComponent();
+
+            _latestRecommendation = MascotAdvisorLogic.Evaluate(0, 0, 0, isBusy: false, justCleanedActive: false, lastFreedBytes: 0);
 
             _cleanedConfirmTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
             _cleanedConfirmTimer.Tick += (_, _) =>
@@ -45,11 +44,12 @@ namespace CleanerMate.UI
         }
 
         public MascotHeadMood CurrentMood => _appliedMood < 0 ? MascotHeadMood.Happy : _appliedMood;
-        public AdvisorAction CurrentAction => _currentAction;
-        public string CurrentMessage => _currentMessage;
+        public AdvisorAction CurrentAction => _latestRecommendation.Action;
+        public string CurrentMessage => _latestRecommendation.MessageText;
+        public MascotAdvisorRecommendation LatestRecommendation => _latestRecommendation;
         public bool IsConfirmationActive => _justCleanedActive;
 
-        public event EventHandler<AdvisorAction>? SuggestionActionRequested;
+        public event EventHandler<MascotAdvisorRecommendation>? RecommendationUpdated;
 
         public void UpdateLiveContext(
             uint ramPercent,
@@ -89,20 +89,9 @@ namespace CleanerMate.UI
                 _justCleanedActive,
                 _lastFreedBytes);
 
-            _currentAction = rec.Action;
-            _currentMessage = rec.MessageText;
+            _latestRecommendation = rec;
 
-            SuggestionPillButton.ApplyTemplate();
-
-            if (SuggestionPillButton.Template?.FindName("SuggestionText", SuggestionPillButton) is TextBlock txt)
-            {
-                txt.Text = rec.MessageText;
-            }
-
-            SolidColorBrush accentBrush = new SolidColorBrush(rec.AccentColor);
-            accentBrush.Freeze();
-
-            SolidColorBrush ringBrush = new SolidColorBrush(Color.FromArgb(0x88, rec.AccentColor.R, rec.AccentColor.G, rec.AccentColor.B));
+            SolidColorBrush ringBrush = new SolidColorBrush(Color.FromArgb(0x90, rec.AccentColor.R, rec.AccentColor.G, rec.AccentColor.B));
             ringBrush.Freeze();
 
             SolidColorBrush auraBrush = new SolidColorBrush(Color.FromArgb(0x22, rec.AccentColor.R, rec.AccentColor.G, rec.AccentColor.B));
@@ -111,37 +100,12 @@ namespace CleanerMate.UI
             HeadMedallion.BorderBrush = ringBrush;
             HeadAuraRing.Fill = auraBrush;
 
-            if (SuggestionPillButton.Template?.FindName("BubbleStatusDot", SuggestionPillButton) is Ellipse dot)
-            {
-                dot.Fill = accentBrush;
-            }
-
-            bool actionable = rec.Action != AdvisorAction.None;
-            SuggestionPillButton.Tag = actionable ? "Actionable" : "Passive";
-            SuggestionPillButton.Cursor = actionable ? Cursors.Hand : Cursors.Arrow;
-            SuggestionPillButton.ToolTip = actionable ? LocalizationService.Instance["AdvisorActionTip"] : null;
-
-            if (SuggestionPillButton.Template?.FindName("ActionIndicatorBadge", SuggestionPillButton) is Border badge)
-            {
-                badge.Visibility = actionable ? Visibility.Visible : Visibility.Collapsed;
-            }
-
-            if (SuggestionPillButton.Template?.FindName("BubbleBorder", SuggestionPillButton) is Border bubble)
-            {
-                if (actionable)
-                {
-                    bubble.BorderBrush = ringBrush;
-                }
-                else
-                {
-                    bubble.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-                }
-            }
-
             if (rec.HeadMood != _appliedMood || rec.IsActivelyBusy != _appliedBusyAnim)
             {
                 ApplyHeadVisualAndMotion(rec.HeadMood, rec.IsActivelyBusy);
             }
+
+            RecommendationUpdated?.Invoke(this, rec);
         }
 
         private void ApplyHeadVisualAndMotion(MascotHeadMood mood, bool activelyBusy)
@@ -238,14 +202,6 @@ namespace CleanerMate.UI
             HeadRotate.Angle = 0.0;
             HeadTranslate.X = 0.0;
             HeadTranslate.Y = 0.0;
-        }
-
-        private void OnSuggestionPillClick(object sender, RoutedEventArgs e)
-        {
-            if (_currentAction != AdvisorAction.None)
-            {
-                SuggestionActionRequested?.Invoke(this, _currentAction);
-            }
         }
 
         private void OnLanguageChanged(object? sender, EventArgs e)

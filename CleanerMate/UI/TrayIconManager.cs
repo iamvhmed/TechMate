@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using CleanerMate.Services;
+using Microsoft.Win32;
 using Drawing = System.Drawing;
 using WinForms = System.Windows.Forms;
 
@@ -83,6 +84,7 @@ namespace CleanerMate.UI
 
             RefreshLocalizedLabels();
             LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
+            SystemEvents.UserPreferenceChanged += OnSystemUserPreferenceChanged;
 
             _notifyIcon = new WinForms.NotifyIcon
             {
@@ -221,6 +223,24 @@ namespace CleanerMate.UI
             }
         }
 
+        private void OnSystemUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.Color or UserPreferenceCategory.VisualStyle)
+            {
+                bool darkTaskbar = TrayIconFrameCache.IsWindowsTaskbarDark();
+                if (_frameCache.RebuildForTaskbarTheme(darkTaskbar))
+                {
+                    TrayPerfState displayState = _isCleaning ? TrayPerfState.Healthy : _currentState;
+                    _notifyIcon.Icon = _frameCache.GetFrame(displayState, _frameIndex);
+                }
+            }
+        }
+
         private void RefreshLocalizedLabels()
         {
             LocalizationService loc = LocalizationService.Instance;
@@ -258,6 +278,7 @@ namespace CleanerMate.UI
 
             _disposed = true;
             LocalizationService.Instance.LanguageChanged -= OnLanguageChanged;
+            SystemEvents.UserPreferenceChanged -= OnSystemUserPreferenceChanged;
 
             _animTimer.Stop();
             _animTimer.Tick -= OnAnimTick;

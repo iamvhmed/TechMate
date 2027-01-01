@@ -79,7 +79,7 @@ namespace CleanerMate.Services
         {
             return string.Format(
                 CultureInfo.InvariantCulture,
-                "RAM: {0:F1} / {1:F1} GB   ·   Available: {2:F1} GB   ·   CPU: {3:F0}%",
+                "RAM: {0:F1} / {1:F1} GB · Available: {2:F1} GB · CPU: {3:F0}%",
                 usedGb,
                 totalGb,
                 availGb,
@@ -110,13 +110,13 @@ namespace CleanerMate.Services
             ["TabApps"] = "Large Unused Apps",
             ["TabWhy"] = "Why Cleaner Mate?",
 
-            // Header Mascot Advisor Smart Recommendations
-            ["AdvisorHealthy"] = "System is smooth — no cleanup needed",
-            ["AdvisorHighRam"] = "RAM is high — clean RAM now",
-            ["AdvisorMediumRam"] = "Moderate RAM load — a quick clean helps",
-            ["AdvisorDiskSpace"] = "{0} reclaimable on C: — ready to clean",
-            ["AdvisorWorking"] = "Scanning & optimizing...",
-            ["AdvisorCleaned"] = "Cleaned — freed {0} ✓",
+            // Header Mascot Advisor Ultra-Short Status Labels
+            ["AdvisorHealthy"] = "System smooth",
+            ["AdvisorHighRam"] = "Clean RAM now",
+            ["AdvisorMediumRam"] = "Moderate load",
+            ["AdvisorDiskSpace"] = "Clean C: ({0})",
+            ["AdvisorWorking"] = "Optimizing...",
+            ["AdvisorCleaned"] = "Freed {0} ✓",
             ["AdvisorActionTip"] = "Click to execute recommended action",
 
             // Tab 1: RAM & Auto-Clean
@@ -237,7 +237,7 @@ namespace CleanerMate.Services
             ["StatusSafe"] = "Healthy",
             ["StatusRising"] = "Moderate",
             ["StatusHigh"] = "High Load",
-            ["FooterSignature"] = "Cleaner Mate v2.2.0 · Developed by Ahmed Farahat",
+            ["FooterSignature"] = "Cleaner Mate v2.2.1 · Developed by Ahmed Farahat",
             ["MsgFreedRam"] = "Freed {0} of RAM ({1}% -> {2}%)",
             ["MsgScanResult"] = "Scan complete: {0} reclaimable across {1} files",
             ["MsgDiskCleaned"] = "C: cleanup complete: freed {0} ({1} files removed)",
@@ -257,13 +257,13 @@ namespace CleanerMate.Services
             ["TabApps"] = "البرامج التقيلة غير المستخدمة",
             ["TabWhy"] = "ليه Cleaner Mate؟",
 
-            // Header Mascot Advisor Smart Recommendations (Polite, respectful Egyptian Arabic — zero slang)
-            ["AdvisorHealthy"] = "الجهاز مستقر ومش محتاج تنضيف دلوقتي",
-            ["AdvisorHighRam"] = "الرام عالية — أنصحك تنضّف الرام دلوقتي",
-            ["AdvisorMediumRam"] = "ضغط متوسط على الرام — تنضيف سريع هيريّح الجهاز",
-            ["AdvisorDiskSpace"] = "في {0} ملفات مؤقتة على الـ C: — تقدر تنضّفها",
-            ["AdvisorWorking"] = "جاري الفحص والتنضيف...",
-            ["AdvisorCleaned"] = "تم التنضيف بنجاح — وفّرنا {0} ✓",
+            // Header Mascot Advisor Ultra-Short Status Labels (Polite, concise Egyptian Arabic)
+            ["AdvisorHealthy"] = "الجهاز مستقر",
+            ["AdvisorHighRam"] = "نضّف الرام الآن",
+            ["AdvisorMediumRam"] = "ضغط متوسط",
+            ["AdvisorDiskSpace"] = "نضّف الـ C: ({0})",
+            ["AdvisorWorking"] = "جاري التنضيف...",
+            ["AdvisorCleaned"] = "تم · +{0} ✓",
             ["AdvisorActionTip"] = "اضغط لتنفيذ الإجراء المقترح",
 
             // Tab 1: RAM & Auto-Clean
@@ -384,7 +384,7 @@ namespace CleanerMate.Services
             ["StatusSafe"] = "مستقر",
             ["StatusRising"] = "ضغط متوسط",
             ["StatusHigh"] = "ضغط عالي",
-            ["FooterSignature"] = "Cleaner Mate v2.2.0 · Developed by Ahmed Farahat",
+            ["FooterSignature"] = "Cleaner Mate v2.2.1 · Developed by Ahmed Farahat",
             ["MsgFreedRam"] = "تم تفريغ {0} من الـ RAM ({1}% -> {2}%)",
             ["MsgScanResult"] = "اكتمل الفحص: متاح توفير {0} عبر {1} ملف",
             ["MsgDiskCleaned"] = "اكتمل تنضيف الـ C: وتوفّر {0} (تم حذف {1} ملف)",

@@ -145,9 +145,57 @@ namespace CleanerMate.Tests
         }
 
         [Fact]
-        public void Running_Tray_Character_Cache_Has_Zero_Gdi_Handle_Growth_Across_240_Ticks_And_Scales_Speed_By_Load()
+        public void Running_Tray_Character_Is_FreeStanding_Maximized_Transparent_And_Zero_Gdi_Growth_Over_240_Ticks()
         {
-            using TrayIconFrameCache cache = new TrayIconFrameCache();
+            // Verify free-standing transparent cutout (no circular backdrop) in both Dark & Light taskbar modes
+            using (Drawing.Bitmap run1 = TrayIconFrameCache.LoadEmbeddedMascotBitmap("assets/mascot/cleanermate_run_1.png"))
+            {
+                foreach (bool darkTaskbar in new[] { true, false })
+                {
+                    using Drawing.Bitmap rendered = TrayIconFrameCache.RenderFreeStandingFrameBitmap(
+                        run1,
+                        canvasSize: 32,
+                        darkTaskbar: darkTaskbar,
+                        dxOffset: 0,
+                        dyOffset: 0,
+                        tiltDegrees: 0);
+
+                    // All 4 outer corners MUST be 100% transparent (proving zero filled circle or square backdrop)
+                    Assert.Equal(0, rendered.GetPixel(0, 0).A);
+                    Assert.Equal(0, rendered.GetPixel(31, 0).A);
+                    Assert.Equal(0, rendered.GetPixel(0, 31).A);
+                    Assert.Equal(0, rendered.GetPixel(31, 31).A);
+                    // Top-left & top-right edge mid-corners outside the head/legs also stay transparent
+                    Assert.Equal(0, rendered.GetPixel(2, 2).A);
+                    Assert.Equal(0, rendered.GetPixel(29, 2).A);
+
+                    // Measure tight rendered character height coverage (must maximize to >= 88% of canvas)
+                    int minY = 32;
+                    int maxY = -1;
+                    int transparentCount = 0;
+                    for (int y = 0; y < 32; y++)
+                    {
+                        for (int x = 0; x < 32; x++)
+                        {
+                            byte a = rendered.GetPixel(x, y).A;
+                            if (a == 0) transparentCount++;
+                            if (a >= 120)
+                            {
+                                if (y < minY) minY = y;
+                                if (y > maxY) maxY = y;
+                            }
+                        }
+                    }
+
+                    int renderedHeight = maxY - minY + 1;
+                    Assert.True(renderedHeight >= 28, $"Expected maximized character height >= 28/32px, got {renderedHeight}px (dark={darkTaskbar}).");
+                    // A solid 30px circular badge would leave <= 30% transparent pixels; a free-standing figure leaves >= 40% transparent
+                    Assert.True(transparentCount >= 380, $"Expected free-standing transparent exterior (>= 380/1024 px), got {transparentCount} (dark={darkTaskbar}).");
+                }
+            }
+
+            using TrayIconFrameCache cache = new TrayIconFrameCache(darkTaskbarOverride: true);
+            Assert.True(cache.CanvasSize >= 32, $"Expected DPI-aware tray canvas >= 32px, got {cache.CanvasSize}px.");
 
             _ = cache.GetFrame(TrayPerfState.Healthy, 0).Handle;
             uint gdiBefore = NativeMethods.GetCurrentGdiHandleCount();
@@ -169,7 +217,6 @@ namespace CleanerMate.Tests
             Assert.Equal(TrayPerfState.Heavy, TrayIconManager.ComputeTrayState(ramPercent: 84, cpuPercent: 30.0));
             Assert.Equal(TrayPerfState.Heavy, TrayIconManager.ComputeTrayState(ramPercent: 55, cpuPercent: 88.0));
 
-            // Energetic healthy running is fastest; moderate jog is slower; heavy exhausted shuffle is slowest
             int healthyMs = TrayIconManager.GetFrameIntervalMs(TrayPerfState.Healthy, isCleaning: false);
             int moderateMs = TrayIconManager.GetFrameIntervalMs(TrayPerfState.Moderate, isCleaning: false);
             int heavyMs = TrayIconManager.GetFrameIntervalMs(TrayPerfState.Heavy, isCleaning: false);
@@ -203,29 +250,33 @@ namespace CleanerMate.Tests
                     MascotAdvisorRecommendation healthy = MascotAdvisorLogic.Evaluate(50, 18.0, 200L * 1024 * 1024, isBusy: false, justCleanedActive: false, lastFreedBytes: 0);
                     Assert.Equal(MascotHeadMood.Happy, healthy.HeadMood);
                     Assert.Equal(AdvisorAction.None, healthy.Action);
+                    Assert.Equal(lang == LocalizationService.LangEgyptianArabic ? "الجهاز مستقر" : "System smooth", healthy.MessageText);
 
                     MascotAdvisorRecommendation mediumRam = MascotAdvisorLogic.Evaluate(68, 22.0, 100L * 1024 * 1024, isBusy: false, justCleanedActive: false, lastFreedBytes: 0);
                     Assert.Equal(MascotHeadMood.Working, mediumRam.HeadMood);
                     Assert.Equal(AdvisorAction.CleanRam, mediumRam.Action);
+                    Assert.Equal(lang == LocalizationService.LangEgyptianArabic ? "ضغط متوسط" : "Moderate load", mediumRam.MessageText);
 
                     MascotAdvisorRecommendation highRam = MascotAdvisorLogic.Evaluate(81, 40.0, 2L * 1024 * 1024 * 1024, isBusy: false, justCleanedActive: false, lastFreedBytes: 0);
                     Assert.Equal(MascotHeadMood.Tired, highRam.HeadMood);
                     Assert.Equal(AdvisorAction.CleanRam, highRam.Action);
+                    Assert.Equal(lang == LocalizationService.LangEgyptianArabic ? "نضّف الرام الآن" : "Clean RAM now", highRam.MessageText);
 
                     MascotAdvisorRecommendation diskReady = MascotAdvisorLogic.Evaluate(54, 15.0, 1_850_000_000L, isBusy: false, justCleanedActive: false, lastFreedBytes: 0);
                     Assert.Equal(MascotHeadMood.Working, diskReady.HeadMood);
                     Assert.Equal(AdvisorAction.OpenDiskTab, diskReady.Action);
-                    Assert.Contains("GB", diskReady.MessageText, StringComparison.Ordinal);
+                    Assert.Equal(lang == LocalizationService.LangEgyptianArabic ? "نضّف الـ C: (1.72 GB)" : "Clean C: (1.72 GB)", diskReady.MessageText);
 
                     MascotAdvisorRecommendation busy = MascotAdvisorLogic.Evaluate(82, 50.0, 0, isBusy: true, justCleanedActive: false, lastFreedBytes: 0);
                     Assert.Equal(MascotHeadMood.Working, busy.HeadMood);
                     Assert.Equal(AdvisorAction.None, busy.Action);
                     Assert.True(busy.IsActivelyBusy);
+                    Assert.Equal(lang == LocalizationService.LangEgyptianArabic ? "جاري التنضيف..." : "Optimizing...", busy.MessageText);
 
                     MascotAdvisorRecommendation cleaned = MascotAdvisorLogic.Evaluate(52, 12.0, 0, isBusy: false, justCleanedActive: true, lastFreedBytes: 1_524_000_000L);
                     Assert.Equal(MascotHeadMood.Happy, cleaned.HeadMood);
                     Assert.Equal(AdvisorAction.None, cleaned.Action);
-                    Assert.Contains("✓", cleaned.MessageText, StringComparison.Ordinal);
+                    Assert.Equal(lang == LocalizationService.LangEgyptianArabic ? "تم · +1.42 GB ✓" : "Freed 1.42 GB ✓", cleaned.MessageText);
                 }
             }
             finally
@@ -561,7 +612,13 @@ namespace CleanerMate.Tests
                         appsScanner,
                         theme);
 
-                    // 1. Verify AR | EN toggle button labels (exact "AR" and "EN")
+                    // 1. Verify single dynamic mascot head in header (no duplicate static Image) & single-line metrics
+                    int directHeaderImages = settingsWin.HeaderGrid.Children.OfType<System.Windows.Controls.Image>().Count();
+                    Assert.Equal(0, directHeaderImages);
+                    Assert.Equal(0, System.Windows.Controls.Grid.GetColumn(settingsWin.HeaderAdvisor));
+                    Assert.Equal(TextWrapping.NoWrap, settingsWin.HeaderStatsText.TextWrapping);
+
+                    // 2. Verify AR | EN toggle button labels (exact "AR" and "EN")
                     Assert.Equal("AR", settingsWin.LangArabicButton.Content);
                     Assert.Equal("EN", settingsWin.LangEnglishButton.Content);
 

@@ -25,30 +25,26 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Refined Fluent Header Bar with Animated Character Head & Smart Suggestion Pill -->
+        <!-- Refined Fluent Header Bar: Single Dynamic Animated Head + Inline Short Status Pill + Single-Line Metrics -->
         <Border Grid.Row="0"
                 Background="{DynamicResource HeaderBgBrush}"
                 BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,0,0,1"
                 Padding="20,12">
-            <Grid>
+            <Grid x:Name="HeaderGrid">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <!-- Circular Monochrome Head-Turn Brand Icon -->
-                <Image Grid.Column="0"
-                       Source="pack://application:,,,/CleanerMate;component/Assets/cleanermate.png"
-                       Width="42"
-                       Height="42"
-                       VerticalAlignment="Center"
-                       RenderOptions.BitmapScalingMode="HighQuality" />
+                <!-- Single Dynamic Animated Character Head in Primary Leading Position -->
+                <ui:HeaderMascotAdvisor x:Name="HeaderAdvisor"
+                                        Grid.Column="0"
+                                        VerticalAlignment="Center" />
 
-                <!-- Brand Title + Verified Admin Badge + Untruncated Live Stats -->
-                <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
+                <!-- Brand Title + Admin Badge + Ultra-Short Clickable Status Pill + Single-Line Live Stats -->
+                <StackPanel Grid.Column="1" Margin="13,0,14,0" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="Cleaner Mate"
                                    FlowDirection="LeftToRight"
@@ -70,28 +66,78 @@
                                        VerticalAlignment="Center"
                                        Foreground="{DynamicResource AccentBrush}" />
                         </Border>
+
+                        <!-- Compact Clickable Status Pill (2-3 words, triggers recommended clean on click) -->
+                        <Button x:Name="AdvisorStatusPillButton"
+                                Margin="8,0,0,0"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Padding="0"
+                                VerticalAlignment="Center"
+                                Click="OnAdvisorStatusPillClick">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="PillBorder"
+                                            Height="22"
+                                            Padding="9,0"
+                                            CornerRadius="11"
+                                            Background="{DynamicResource SurfaceBrush}"
+                                            BorderBrush="{DynamicResource BorderBrush}"
+                                            BorderThickness="1">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Ellipse x:Name="PillDot"
+                                                     Width="6.5"
+                                                     Height="6.5"
+                                                     Fill="#FF10B981"
+                                                     Margin="0,0,6,0"
+                                                     VerticalAlignment="Center" />
+                                            <TextBlock x:Name="PillText"
+                                                       FontFamily="{StaticResource BodyFontFamily}"
+                                                       FontSize="11.2"
+                                                       FontWeight="SemiBold"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                                       Text="System smooth" />
+                                            <TextBlock x:Name="PillActionGlyph"
+                                                       Text="⚡"
+                                                       FontSize="10"
+                                                       Margin="5,0,0,0"
+                                                       Visibility="Collapsed"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource AccentBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <MultiTrigger>
+                                            <MultiTrigger.Conditions>
+                                                <Condition Property="IsMouseOver" Value="True" />
+                                                <Condition Property="Tag" Value="Actionable" />
+                                            </MultiTrigger.Conditions>
+                                            <Setter TargetName="PillBorder" Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+                                            <Setter TargetName="PillBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                        </MultiTrigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
                     </StackPanel>
 
+                    <!-- Single-line untruncated live metrics readout -->
                     <TextBlock x:Name="HeaderStatsText"
                                FlowDirection="LeftToRight"
                                HorizontalAlignment="Left"
                                FontFamily="{StaticResource NumericFontFamily}"
-                               FontSize="12"
+                               FontSize="12.2"
                                FontWeight="SemiBold"
-                               Margin="0,3,0,0"
-                               TextWrapping="Wrap"
+                               Margin="0,4,0,0"
+                               TextWrapping="NoWrap"
+                               TextTrimming="None"
                                Foreground="{DynamicResource TextSecondaryBrush}"
-                               Text="RAM: -- / -- GB   ·   Available: -- GB   ·   CPU: --%" />
+                               Text="RAM: -- / -- GB · Available: -- GB · CPU: --%" />
                 </StackPanel>
 
-                <!-- Compact Animated Character Head + Clickable Smart Suggestion Pill -->
-                <ui:HeaderMascotAdvisor x:Name="HeaderAdvisor"
-                                        Grid.Column="2"
-                                        Margin="0,0,12,0"
-                                        VerticalAlignment="Center" />
-
                 <!-- Bilingual Switcher (AR | EN) + Primary Clean RAM Button -->
-                <StackPanel Grid.Column="3"
+                <StackPanel Grid.Column="2"
                             Orientation="Horizontal"
                             FlowDirection="LeftToRight"
                             VerticalAlignment="Center">

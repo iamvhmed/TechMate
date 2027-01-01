@@ -71,7 +71,7 @@ namespace CleanerMate.UI
             _themeService.ThemeChanged += OnThemeChanged;
             LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
 
-            HeaderAdvisor.SuggestionActionRequested += OnAdvisorSuggestionActionRequested;
+            HeaderAdvisor.RecommendationUpdated += OnAdvisorRecommendationUpdated;
 
             LoadControlsFromSettings();
             RefreshRunningProcesses();
@@ -338,9 +338,57 @@ namespace CleanerMate.UI
                 isBusy);
         }
 
-        private async void OnAdvisorSuggestionActionRequested(object? sender, AdvisorAction action)
+        private void OnAdvisorRecommendationUpdated(object? sender, MascotAdvisorRecommendation rec)
         {
-            switch (action)
+            ApplyAdvisorPillVisuals(rec);
+        }
+
+        private void ApplyAdvisorPillVisuals(MascotAdvisorRecommendation rec)
+        {
+            AdvisorStatusPillButton.ApplyTemplate();
+
+            if (AdvisorStatusPillButton.Template?.FindName("PillText", AdvisorStatusPillButton) is TextBlock txt)
+            {
+                txt.Text = rec.MessageText;
+            }
+
+            SolidColorBrush accentBrush = new SolidColorBrush(rec.AccentColor);
+            accentBrush.Freeze();
+
+            SolidColorBrush ringBrush = new SolidColorBrush(Color.FromArgb(0x88, rec.AccentColor.R, rec.AccentColor.G, rec.AccentColor.B));
+            ringBrush.Freeze();
+
+            if (AdvisorStatusPillButton.Template?.FindName("PillDot", AdvisorStatusPillButton) is Ellipse dot)
+            {
+                dot.Fill = accentBrush;
+            }
+
+            bool actionable = rec.Action != AdvisorAction.None;
+            AdvisorStatusPillButton.Tag = actionable ? "Actionable" : "Passive";
+            AdvisorStatusPillButton.Cursor = actionable ? Cursors.Hand : Cursors.Arrow;
+            AdvisorStatusPillButton.ToolTip = actionable ? LocalizationService.Instance["AdvisorActionTip"] : null;
+
+            if (AdvisorStatusPillButton.Template?.FindName("PillActionGlyph", AdvisorStatusPillButton) is TextBlock glyph)
+            {
+                glyph.Visibility = actionable ? Visibility.Visible : Visibility.Collapsed;
+            }
+
+            if (AdvisorStatusPillButton.Template?.FindName("PillBorder", AdvisorStatusPillButton) is Border pillBorder)
+            {
+                if (actionable)
+                {
+                    pillBorder.BorderBrush = ringBrush;
+                }
+                else
+                {
+                    pillBorder.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+                }
+            }
+        }
+
+        private async void OnAdvisorStatusPillClick(object sender, RoutedEventArgs e)
+        {
+            switch (HeaderAdvisor.CurrentAction)
             {
                 case AdvisorAction.CleanRam:
                     await TriggerRamCleanFromUiAsync();
@@ -963,6 +1011,7 @@ namespace CleanerMate.UI
 
         private void OnWindowClosed(object? sender, EventArgs e)
         {
+            HeaderAdvisor.RecommendationUpdated -= OnAdvisorRecommendationUpdated;
             HeaderAdvisor.Cleanup();
             _monitorService.MetricsUpdated -= OnMetricsUpdated;
             _monitorService.RamCleanCompleted -= OnRamCleanCompleted;

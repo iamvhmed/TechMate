@@ -31,9 +31,10 @@ namespace CleanerMate.Core
         public const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
         public const int DWMWCP_ROUND = 2;
 
-        // GDI handle inspection
+        // GDI handle inspection & DPI-aware icon metrics
         public const uint GR_GDIOBJECTS = 0;
         public const uint GR_USEROBJECTS = 1;
+        public const int SM_CXSMICON = 49;
 
         // Desktop Z-order pinning constants
         public const int GWL_EXSTYLE = -20;
@@ -236,6 +237,9 @@ namespace CleanerMate.Core
 
         [DllImport("user32.dll")]
         public static extern uint GetGuiResources(IntPtr hProcess, uint uiFlags);
+
+        [DllImport("user32.dll")]
+        public static extern int GetSystemMetrics(int nIndex);
 
         [DllImport("dwmapi.dll", PreserveSig = true)]
         public static extern int DwmSetWindowAttribute(

@@ -1,6 +1,6 @@
 # Cleaner Mate
 
-[![Latest Release](https://img.shields.io/github/v/release/iamvhmed/CleanerMate?label=Download%20v2.2.0&style=for-the-badge&color=3B82F6)](https://github.com/iamvhmed/CleanerMate/releases/latest)
+[![Latest Release](https://img.shields.io/github/v/release/iamvhmed/CleanerMate?label=Download%20v2.2.1&style=for-the-badge&color=3B82F6)](https://github.com/iamvhmed/CleanerMate/releases/latest)
 [![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64)-2563EB?style=for-the-badge)](https://github.com/iamvhmed/CleanerMate/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0F172A?style=for-the-badge)](LICENSE)
 
@@ -14,14 +14,14 @@ Designed as a fast, zero-bloat alternative to traditional PC suites, Cleaner Mat
 
 ---
 
-## Download Cleaner Mate `v2.2.0` (Windows 10/11 64-bit)
+## Download Cleaner Mate `v2.2.1` (Windows 10/11 64-bit)
 
 Grab the latest ready-to-run package from [**GitHub Releases (`releases/latest`)**](https://github.com/iamvhmed/CleanerMate/releases/latest):
 
 | Package | Download Size | Prerequisites | Best For |
 | --- | --- | --- | --- |
-| **`CleanerMate-v2.2.0-win-x64-standalone.zip`** *(Recommended)* | ~63.6 MB | **None** (100% self-contained) | Instant setup on any Windows 10/11 64-bit PC |
-| **`CleanerMate-v2.2.0-win-x64-lite.zip`** | ~0.8 MB | [.NET 8 Desktop Runtime (x64)](https://dotnet.microsoft.com/en-us/download/dotnet/8.0) | Smallest download when .NET 8 Desktop Runtime is already installed |
+| **`CleanerMate-v2.2.1-win-x64-standalone.zip`** *(Recommended)* | ~63.8 MB | **None** (100% self-contained) | Instant setup on any Windows 10/11 64-bit PC |
+| **`CleanerMate-v2.2.1-win-x64-lite.zip`** | ~0.9 MB | [.NET 8 Desktop Runtime (x64)](https://dotnet.microsoft.com/en-us/download/dotnet/8.0) | Smallest download when .NET 8 Desktop Runtime is already installed |
 
 > **Windows SmartScreen & Checksum Verification:**
 > Cleaner Mate is an independent open-source project distributed without a paid commercial Authenticode certificate, so Windows SmartScreen may display an *"Unrecognized app"* prompt on first launch. Click **More info → Run anyway**, verify your download against `SHA256SUMS.txt` (`Get-FileHash <file.zip> -Algorithm SHA256`), or build directly from source below.
@@ -30,12 +30,12 @@ Grab the latest ready-to-run package from [**GitHub Releases (`releases/latest`)
 
 ## What Makes Cleaner Mate Different
 
-### 1. Monochrome Character Identity & Smart Header Advisor
-- **Header Mascot Advisor:** A compact animated character head in the top bar paired with a clickable speech-bubble pill that recommends only what actually matters right now (e.g., high RAM load or `>= 1 GB` reclaimable `C:` cache) in clear English or polite everyday Egyptian Arabic (`AR | EN`).
-- **Live Running Character in the System Tray:** Instead of a static tray icon, Cleaner Mate runs in your notification area at a speed driven by real RAM + CPU load:
+### 1. Minimal Wrench App Icon, Single Dynamic Header Head & Free-Standing Tray Runner
+- **Single Dynamic Header Head & Ultra-Short Status Pill:** One animated character head leads the header beside `Cleaner Mate`, paired with an inline 2–3 word clickable status pill (`System smooth` / `الجهاز مستقر`, `Clean RAM now` / `نضّف الرام الآن`, `Clean C: (X.XX GB)` / `نضّف الـ C: (X.XX GB)`) and a clean single-line RAM/CPU readout.
+- **Free-Standing Running Character on the Windows 11 Taskbar:** Drag the icon out of the hidden-icons overflow onto your taskbar to watch Cleaner Mate run freely with **zero circular background**, tight-cropped maximum figure scale at native DPI (`>= 32×32`), automatic Windows dark/light taskbar detection (thin white outer sticker contour on dark taskbars, pure cutout on light taskbars), and load-driven speed:
   - **Healthy (`< 65%`):** Smooth, energetic running stride (`~120 ms`/frame)
-  - **Moderate Load (`65%–79%`):** Slower tired jog with warm amber ring (`~240 ms`/frame)
-  - **Heavy Load (`>= 80%`):** Exhausted slow shuffle with red alert ring (`~440 ms`/frame)
+  - **Moderate Load (`65%–79%`):** Slower tired jog (`~240 ms`/frame)
+  - **Heavy Load (`>= 80%`):** Exhausted slow shuffle (`~440 ms`/frame)
   - Pre-rendered into a fixed 12-icon `HICON` pool at startup (**0 GDI handle growth**).
 
 ### 2. Streamlined Appearance & Windows 11 Fluent Craft
