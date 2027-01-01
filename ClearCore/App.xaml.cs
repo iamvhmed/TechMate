@@ -30,7 +30,7 @@ namespace ClearCore
         private DeepDiskCleaner? _diskCleaner;
         private UnusedAppsScanner? _appsScanner;
         private MonitorService? _monitorService;
-        private ThemeManager? _themeManager;
+        private ThemeService? _themeService;
         private TrayIconManager? _trayIconManager;
         private FloatingCapsuleWindow? _capsuleWindow;
         private SettingsWindow? _settingsWindow;
@@ -40,10 +40,24 @@ namespace ClearCore
             base.OnStartup(e);
             RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
 
+            if (TryGetArgValue(e.Args, "--self-check", out string? selfCheckReportPath))
+            {
+                int exitCode = RunPublishedBinarySelfCheck(selfCheckReportPath!);
+                Shutdown(exitCode);
+                return;
+            }
+
             bool isAutostart = e.Args.Any(a => string.Equals(a, "--autostart", StringComparison.OrdinalIgnoreCase));
             bool setupAutostart = e.Args.Any(a => string.Equals(a, "--setup-autostart", StringComparison.OrdinalIgnoreCase));
+            bool replaceRunning = e.Args.Any(a => string.Equals(a, "--replace-running", StringComparison.OrdinalIgnoreCase));
 
-            if (!AcquireSingleInstance())
+            if (replaceRunning && PrivilegeManager.IsProcessElevated())
+            {
+                StopOtherClearCoreInstances();
+                CleanupRenamedUpdateArtifacts();
+            }
+
+            if (!AcquireSingleInstance(waitBriefly: replaceRunning))
             {
                 if (setupAutostart)
                 {
@@ -58,23 +72,27 @@ namespace ClearCore
             StartActivateListener();
 
             _settingsService = new SettingsService();
-            LocalizationService.Instance.SetLanguage(_settingsService.Current.Language);
+            AppSettings initialSettings = _settingsService.Current;
+            LocalizationService.Instance.SetLanguage(initialSettings.Language);
 
             _logService = new LogService();
             _memoryCleaner = new MemoryCleaner(_logService);
             _diskCleaner = new DeepDiskCleaner(_logService);
             _appsScanner = new UnusedAppsScanner();
             _monitorService = new MonitorService(_settingsService, _memoryCleaner, _diskCleaner, _logService);
-            _themeManager = new ThemeManager();
+            _themeService = new ThemeService();
             _trayIconManager = new TrayIconManager();
 
-            _themeManager.ThemeChanged += OnThemeChanged;
-            _themeManager.ApplyTheme(_settingsService.Current.ThemeMode);
+            _themeService.AppThemeChanged += OnAppThemeChanged;
+            _themeService.ApplyThemes(
+                initialSettings.AppThemeId,
+                initialSettings.CapsuleThemeId,
+                initialSettings.SyncCapsuleTheme);
 
             if (setupAutostart || PrivilegeManager.IsProcessElevated())
             {
                 StartupManager.MigrateLegacyRamPulse();
-                if (setupAutostart || _settingsService.Current.StartWithWindows)
+                if (setupAutostart || initialSettings.StartWithWindows)
                 {
                     if (StartupManager.RegisterStartup(out string msg))
                     {
@@ -107,12 +125,11 @@ namespace ClearCore
             _monitorService.MetricsUpdated += OnMetricsUpdated;
             _monitorService.RamCleanCompleted += OnRamCleanCompleted;
 
-            if (_settingsService.Current.ShowFloatingCapsule)
+            if (initialSettings.ShowFloatingCapsule)
             {
                 _capsuleWindow.Show();
             }
 
-            // Open Settings window on explicit direct user launch, stay silent on logon --autostart
             if (!isAutostart && !setupAutostart)
             {
                 ShowSettingsWindow();
@@ -120,6 +137,169 @@ namespace ClearCore
 
             _monitorService.Start();
             ScheduleColdPageTrim(1400);
+        }
+
+        private static bool TryGetArgValue(string[] args, string flag, out string? value)
+        {
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (string.Equals(args[i], flag, StringComparison.OrdinalIgnoreCase))
+                {
+                    value = args[i + 1];
+                    return true;
+                }
+            }
+
+            value = null;
+            return false;
+        }
+
+        /// <summary>
+        /// Isolated self-check for verifying standalone/lite single-file release builds:
+        /// loads all 10 theme dictionaries, bilingual resources, embedded icons, SettingsWindow,
+        /// and FloatingCapsuleWindow without modifying user settings.
+        /// </summary>
+        private static int RunPublishedBinarySelfCheck(string reportPath)
+        {
+            string sandbox = Path.Combine(Path.GetTempPath(), $"ClearCore_SelfCheck_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(sandbox);
+            try
+            {
+                SettingsService settings = new SettingsService(Path.Combine(sandbox, "settings.json"));
+                LogService logs = new LogService(Path.Combine(sandbox, "logs"));
+                MemoryCleaner memCleaner = new MemoryCleaner(logs);
+                DeepDiskCleaner diskCleaner = new DeepDiskCleaner(logs);
+                UnusedAppsScanner appsScanner = new UnusedAppsScanner();
+                using MonitorService monitor = new MonitorService(settings, memCleaner, diskCleaner, logs);
+                using ThemeService themeService = new ThemeService();
+                monitor.PollMetricsOnly();
+
+                FloatingCapsuleWindow capsule = new FloatingCapsuleWindow(settings);
+                SettingsWindow win = new SettingsWindow(settings, monitor, memCleaner, diskCleaner, appsScanner, themeService);
+
+                int appliedThemes = 0;
+                foreach (ThemeDefinition def in ThemeService.AllThemes)
+                {
+                    themeService.ApplyThemes(def.Id, def.Id, syncCapsuleTheme: true);
+                    appliedThemes++;
+                }
+
+                LocalizationService.Instance.SetLanguage(LocalizationService.LangEgyptianArabic);
+                bool rtlOk = win.FlowDirection == FlowDirection.RightToLeft;
+                LocalizationService.Instance.SetLanguage(LocalizationService.LangEnglish);
+                bool ltrOk = win.FlowDirection == FlowDirection.LeftToRight;
+
+                win.Close();
+                capsule.Close();
+
+                FileVersionInfo? fvi = !string.IsNullOrWhiteSpace(Environment.ProcessPath)
+                    ? FileVersionInfo.GetVersionInfo(Environment.ProcessPath)
+                    : null;
+
+                var report = new
+                {
+                    Passed = appliedThemes == 10 && rtlOk && ltrOk,
+                    Elevated = PrivilegeManager.IsProcessElevated(),
+                    ThemesVerified = appliedThemes,
+                    BilingualSwitchVerified = rtlOk && ltrOk,
+                    ProductName = fvi?.ProductName,
+                    FileVersion = fvi?.FileVersion,
+                    CompanyName = fvi?.CompanyName,
+                    ProcessPath = Environment.ProcessPath
+                };
+
+                string? outDir = Path.GetDirectoryName(reportPath);
+                if (!string.IsNullOrWhiteSpace(outDir))
+                {
+                    Directory.CreateDirectory(outDir);
+                }
+                File.WriteAllText(reportPath, JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
+                return report.Passed ? 0 : 1;
+            }
+            catch (Exception ex)
+            {
+                File.WriteAllText(reportPath, JsonSerializer.Serialize(new { Passed = false, Error = ex.ToString() }));
+                return 2;
+            }
+            finally
+            {
+                try
+                {
+                    Directory.Delete(sandbox, recursive: true);
+                }
+                catch
+                {
+                    // Ignore sandbox cleanup error.
+                }
+            }
+        }
+
+        private static void StopOtherClearCoreInstances()
+        {
+            try
+            {
+                int myPid = Environment.ProcessId;
+                foreach (Process proc in Process.GetProcessesByName("ClearCore"))
+                {
+                    try
+                    {
+                        if (proc.Id != myPid)
+                        {
+                            if (proc.MainWindowHandle != IntPtr.Zero)
+                            {
+                                _ = proc.CloseMainWindow();
+                                _ = proc.WaitForExit(1500);
+                            }
+
+                            if (!proc.HasExited)
+                            {
+                                proc.Kill();
+                                _ = proc.WaitForExit(2000);
+                            }
+                        }
+                    }
+                    catch
+                    {
+                        // Ignore race on already exited instance.
+                    }
+                    finally
+                    {
+                        proc.Dispose();
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore enumeration error.
+            }
+        }
+
+        private static void CleanupRenamedUpdateArtifacts()
+        {
+            try
+            {
+                string? exeDir = Path.GetDirectoryName(Environment.ProcessPath);
+                if (string.IsNullOrWhiteSpace(exeDir) || !Directory.Exists(exeDir))
+                {
+                    return;
+                }
+
+                foreach (string oldFile in Directory.EnumerateFiles(exeDir, "*.old_*"))
+                {
+                    try
+                    {
+                        File.Delete(oldFile);
+                    }
+                    catch
+                    {
+                        // Ignore if still closing.
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore cleanup failure.
+            }
         }
 
         private static void PerformMigrationAndAutostartSetup()
@@ -157,7 +337,7 @@ namespace ClearCore
             }
         }
 
-        private bool AcquireSingleInstance()
+        private bool AcquireSingleInstance(bool waitBriefly)
         {
             _singleInstanceMutex = new Mutex(initiallyOwned: true, SingleInstanceMutexName, out bool createdNew);
             if (createdNew)
@@ -165,9 +345,27 @@ namespace ClearCore
                 return true;
             }
 
-            _singleInstanceMutex.Dispose();
-            _singleInstanceMutex = null;
-            return false;
+            if (!waitBriefly)
+            {
+                _singleInstanceMutex.Dispose();
+                _singleInstanceMutex = null;
+                return false;
+            }
+
+            try
+            {
+                bool acquired = _singleInstanceMutex.WaitOne(TimeSpan.FromSeconds(5));
+                if (!acquired)
+                {
+                    _singleInstanceMutex.Dispose();
+                    _singleInstanceMutex = null;
+                }
+                return acquired;
+            }
+            catch (AbandonedMutexException)
+            {
+                return true;
+            }
         }
 
         private static void SignalExistingInstance()
@@ -207,9 +405,9 @@ namespace ClearCore
             }, token);
         }
 
-        private void OnThemeChanged(object? sender, bool isDark)
+        private void OnAppThemeChanged(object? sender, ThemeDefinition theme)
         {
-            _trayIconManager?.ApplyTheme(isDark);
+            _trayIconManager?.ApplyTheme(theme.IsDark);
         }
 
         private void OnSettingsChanged(object? sender, AppSettings settings)
@@ -329,7 +527,7 @@ namespace ClearCore
                 _memoryCleaner == null ||
                 _diskCleaner == null ||
                 _appsScanner == null ||
-                _themeManager == null)
+                _themeService == null)
             {
                 return;
             }
@@ -350,7 +548,7 @@ namespace ClearCore
                 _memoryCleaner,
                 _diskCleaner,
                 _appsScanner,
-                _themeManager);
+                _themeService);
             _settingsWindow.Closed += (_, _) =>
             {
                 _settingsWindow = null;
@@ -382,7 +580,7 @@ namespace ClearCore
             _capsuleWindow?.Close();
             _monitorService?.Dispose();
             _trayIconManager?.Dispose();
-            _themeManager?.Dispose();
+            _themeService?.Dispose();
 
             if (_singleInstanceMutex != null)
             {

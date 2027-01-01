@@ -26,7 +26,12 @@ namespace ClearCore.Services
         public bool CapsuleDesktopOnly { get; set; } = true;
         public double? CapsuleLeft { get; set; }
         public double? CapsuleTop { get; set; }
-        public string ThemeMode { get; set; } = "System";
+
+        // 10-color live theme persistence (App + independent/synced Capsule)
+        public string AppThemeId { get; set; } = ThemeService.DefaultThemeId;
+        public string CapsuleThemeId { get; set; } = ThemeService.DefaultThemeId;
+        public bool SyncCapsuleTheme { get; set; } = true;
+
         public List<string> ExcludedProcesses { get; set; } = new List<string>();
 
         // Deep C: & Monthly Cleanup settings
@@ -48,10 +53,8 @@ namespace ClearCore.Services
                 ScheduleMode = AutoCleanScheduleMode.SmartCooldown15;
             }
 
-            if (ThemeMode is not ("System" or "Dark" or "Light"))
-            {
-                ThemeMode = "System";
-            }
+            AppThemeId = ThemeService.NormalizeThemeId(AppThemeId);
+            CapsuleThemeId = ThemeService.NormalizeThemeId(CapsuleThemeId);
 
             if (!MonthlyScheduleAnchorUtc.HasValue)
             {
@@ -90,7 +93,9 @@ namespace ClearCore.Services
                 CapsuleDesktopOnly = CapsuleDesktopOnly,
                 CapsuleLeft = CapsuleLeft,
                 CapsuleTop = CapsuleTop,
-                ThemeMode = ThemeMode,
+                AppThemeId = AppThemeId,
+                CapsuleThemeId = CapsuleThemeId,
+                SyncCapsuleTheme = SyncCapsuleTheme,
                 ExcludedProcesses = new List<string>(ExcludedProcesses),
                 EnableMonthlyClean = EnableMonthlyClean,
                 MonthlyScheduleAnchorUtc = MonthlyScheduleAnchorUtc,

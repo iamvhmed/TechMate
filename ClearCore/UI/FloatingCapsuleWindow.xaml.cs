@@ -15,9 +15,9 @@ using WinForms = System.Windows.Forms;
 namespace ClearCore.UI
 {
     /// <summary>
-    /// Ultra-compact (104x30 px) frosted-glass desktop capsule showing a pulsing status dot,
-    /// live RAM percentage in English digits, and a 1-click RAM clean button.
-    /// Pinned directly to the Windows 11 desktop layer behind normal application windows.
+    /// Ultra-compact (106x30 px) frosted desktop capsule displaying a high-contrast pulsing
+    /// severity dot, live RAM percentage in Western digits, and a 1-click clean button.
+    /// Supports all 10 curated themes synced with or independent from SettingsWindow.
     /// </summary>
     public partial class FloatingCapsuleWindow : Window
     {
@@ -51,7 +51,7 @@ namespace ClearCore.UI
             {
                 _flashTimer.Stop();
                 _isFlashingFreed = false;
-                PercentReadout.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "TextPrimaryBrush");
+                PercentReadout.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "CapsuleTextBrush");
                 PercentReadout.Text = FormatHelper.FormatPercent(_lastRamPercent);
             };
 
@@ -117,19 +117,15 @@ namespace ClearCore.UI
         private void ApplySeverityVisuals(RamSeverityBand band, bool isCleaning)
         {
             _currentBand = band;
-            Color baseColor = ThemeManager.GetBandColor(band);
+            Color baseColor = ThemeService.GetBandColor(band);
 
             SolidColorBrush dotBrush = new SolidColorBrush(baseColor);
             dotBrush.Freeze();
             StatusDot.Fill = dotBrush;
 
-            SolidColorBrush haloBrush = new SolidColorBrush(Color.FromArgb(0x55, baseColor.R, baseColor.G, baseColor.B));
+            SolidColorBrush haloBrush = new SolidColorBrush(Color.FromArgb(0x66, baseColor.R, baseColor.G, baseColor.B));
             haloBrush.Freeze();
             DotHalo.Fill = haloBrush;
-
-            SolidColorBrush borderBrush = new SolidColorBrush(Color.FromArgb(0x88, baseColor.R, baseColor.G, baseColor.B));
-            borderBrush.Freeze();
-            CapsuleBorder.BorderBrush = borderBrush;
 
             int halfPeriodMs = isCleaning || band == RamSeverityBand.HighRed
                 ? 260
@@ -137,8 +133,8 @@ namespace ClearCore.UI
 
             DoubleAnimation pulseAnim = new DoubleAnimation
             {
-                From = 0.22,
-                To = 0.95,
+                From = 0.25,
+                To = 0.96,
                 Duration = TimeSpan.FromMilliseconds(halfPeriodMs),
                 AutoReverse = true,
                 RepeatBehavior = RepeatBehavior.Forever

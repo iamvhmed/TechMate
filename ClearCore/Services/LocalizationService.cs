@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
 using System.Windows;
-using ClearCore.Core;
 
 namespace ClearCore.Services
 {
@@ -127,20 +126,34 @@ namespace ClearCore.Services
             ["CardStandbyTitle"] = "Clear Standby List (Deep RAM Clean)",
             ["CardStandbyDesc"] = "Releases cached standby memory held by Windows that no active application is using.",
 
+            // Appearance & 10-Color Live Themes Card
+            ["CardAppearanceTitle"] = "Appearance & Color Themes",
+            ["CardAppearanceDesc"] = "Switch between 10 high-contrast themes instantly for both ClearCore and the desktop capsule.",
+            ["LabelAppTheme"] = "App Theme",
+            ["LabelCapsuleTheme"] = "Floating Capsule Theme",
+            ["ToggleMatchAppTheme"] = "Match App Theme",
+            ["ThemeEmerald"] = "Emerald Pulse",
+            ["ThemeOcean"] = "Ocean Blue",
+            ["ThemeViolet"] = "Royal Violet",
+            ["ThemeCrimson"] = "Crimson Rose",
+            ["ThemeAmber"] = "Sunset Amber",
+            ["ThemeCyan"] = "Arctic Cyan",
+            ["ThemeLime"] = "Volt Lime",
+            ["ThemeCoral"] = "Warm Coral",
+            ["ThemeMono"] = "Graphite Mono",
+            ["ThemeFrost"] = "Frost Light",
+
             ["CardBehaviorTitle"] = "Desktop Capsule, Startup & Excluded Apps",
             ["ToggleFloatingCapsule"] = "Show Floating Desktop Capsule",
             ["ToggleStartWithWindows"] = "Start Silently with Windows (Admin · Zero UAC Prompt)",
-            ["LabelTheme"] = "Appearance Theme",
-            ["ThemeSystem"] = "System",
-            ["ThemeDark"] = "Dark",
-            ["ThemeLight"] = "Light",
             ["LabelExclusions"] = "Excluded Apps (Active foreground app & Windows core are always protected)",
             ["BtnAdd"] = "Add",
             ["BtnRemove"] = "Remove",
             ["BtnRefresh"] = "Refresh",
 
             // Tab 2: Deep C: Cleanup & Monthly
-            ["ProtectedGuarantee"] = "Protected: Your Downloads folder, Recycle Bin, browser logins/cookies, and personal files are never touched.",
+            ["ProtectedBadge"] = "Protected",
+            ["ProtectedGuarantee"] = "Your Downloads folder, Recycle Bin, browser logins/cookies, and personal files are never touched.",
             ["CardDeepCleanTitle"] = "Deep Safe C: Cleanup Categories",
             ["BtnScanSpace"] = "Scan Reclaimable Space",
             ["BtnScanning"] = "Scanning...",
@@ -229,22 +242,36 @@ namespace ClearCore.Services
             ["CardStandbyTitle"] = "تفريغ الـ Standby List (تنضيف عميق للـ RAM)",
             ["CardStandbyDesc"] = "بيفضّي الـ Cache المتخزن في ويندوز ومحدش بيستخدمه حالياً عشان يوسّع للبرامج الشغالة.",
 
+            // Appearance & 10-Color Live Themes Card
+            ["CardAppearanceTitle"] = "المظهر والألوان",
+            ["CardAppearanceDesc"] = "اختار بين 10 ثيمات ألوان متناسقة بتتغير فوراً للبرنامج ولكبسولة الديسكتوب.",
+            ["LabelAppTheme"] = "ثيم البرنامج",
+            ["LabelCapsuleTheme"] = "ثيم الكبسولة",
+            ["ToggleMatchAppTheme"] = "نفس لون البرنامج",
+            ["ThemeEmerald"] = "أخضر نيون",
+            ["ThemeOcean"] = "أزرق سماوي",
+            ["ThemeViolet"] = "بنفسجي ملكي",
+            ["ThemeCrimson"] = "أحمر روبي",
+            ["ThemeAmber"] = "دهبي دافي",
+            ["ThemeCyan"] = "تركواز تلجي",
+            ["ThemeLime"] = "أخضر فولت",
+            ["ThemeCoral"] = "مرجاني برتقالي",
+            ["ThemeMono"] = "رمادي فخم",
+            ["ThemeFrost"] = "أبيض ناصع",
+
             ["CardBehaviorTitle"] = "كبسولة الديسكتوب والتشغيل والاستثناءات",
             ["ToggleFloatingCapsule"] = "إظهار كبسولة الديسكتوب المصغّرة",
             ["ToggleStartWithWindows"] = "يشتغل تلقائي مع ويندوز كـ Admin (من غير رسائل إزعاج)",
-            ["LabelTheme"] = "شكل الواجهة",
-            ["ThemeSystem"] = "تلقائي",
-            ["ThemeDark"] = "غامق",
-            ["ThemeLight"] = "فاتح",
             ["LabelExclusions"] = "برامج مستثناة (البرنامج اللي شغال قدامك وملفات النظام محميين تلقائياً)",
             ["BtnAdd"] = "إضافة",
             ["BtnRemove"] = "حذف",
             ["BtnRefresh"] = "تحديث",
 
             // Tab 2: Deep C: Cleanup & Monthly
-            ["ProtectedGuarantee"] = "حماية كاملة: سلة المهملات وفولدر الـ Downloads وباسوردات المتصفح وملفاتك الشخصية في أمان ومش بيتلمسوا أبداً.",
+            ["ProtectedBadge"] = "في أمان",
+            ["ProtectedGuarantee"] = "سلة المهملات وفولدر الـ Downloads وباسوردات المتصفح وملفاتك الشخصية مش بيتلمسوا أبداً.",
             ["CardDeepCleanTitle"] = "أقسام التنضيف العميق والآمن للـ C:",
-            ["BtnScanSpace"] = "افحص المساحة اللي ينفع تفضى",
+            ["BtnScanSpace"] = "افحص المساحة المتاحة",
             ["BtnScanning"] = "بيفحص...",
             ["BtnCleanSelected"] = "نضّف المتحدد دلوقتي",
             ["CatTempTitle"] = "ملفات الـ Temp للمستخدم وويندوز",

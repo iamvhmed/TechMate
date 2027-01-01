@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Threading;
 using System.Xml.Linq;
 using ClearCore.Core;
@@ -464,17 +465,16 @@ namespace ClearCore.Tests
                     DeepDiskCleaner diskCleaner = new DeepDiskCleaner(logSvc);
                     UnusedAppsScanner appsScanner = new UnusedAppsScanner();
                     using MonitorService monitor = new MonitorService(settingsSvc, memCleaner, diskCleaner, logSvc);
-                    using ThemeManager theme = new ThemeManager();
-                    theme.ApplyTheme("Dark");
+                    using ThemeService theme = new ThemeService();
+                    theme.ApplyThemes(ThemeService.DefaultThemeId, ThemeService.DefaultThemeId, syncCapsuleTheme: true);
                     monitor.PollMetricsOnly();
 
                     FloatingCapsuleWindow capsule = new FloatingCapsuleWindow(settingsSvc);
-                    Assert.Equal(104, capsule.Width);
+                    Assert.Equal(106, capsule.Width);
                     Assert.Equal(30, capsule.Height);
                     Assert.False(capsule.Topmost);
                     capsule.UpdateMetrics(monitor.LatestSnapshot);
                     capsule.ShowFreedFlash(new MemoryCleanResult { FreedBytes = 440L * 1024L * 1024L });
-                    capsule.Close();
 
                     SettingsWindow settingsWin = new SettingsWindow(
                         settingsSvc,
@@ -483,6 +483,59 @@ namespace ClearCore.Tests
                         diskCleaner,
                         appsScanner,
                         theme);
+
+                    // Verify all 10 themes exist, have EN + ar-EG names, and apply cleanly to Settings + Capsule
+                    Assert.Equal(10, ThemeService.AllThemes.Count);
+                    string[] expectedIds = { "emerald", "ocean", "violet", "crimson", "amber", "cyan", "lime", "coral", "mono", "frost" };
+                    Assert.Equal(expectedIds, ThemeService.AllThemes.Select(t => t.Id).ToArray());
+
+                    string[] requiredBrushes =
+                    {
+                        "AppBgBrush", "SurfaceBrush", "SurfaceHoverBrush", "BorderBrush",
+                        "AccentBrush", "AccentHoverBrush", "AccentSoftBrush", "AccentFgBrush",
+                        "TextPrimaryBrush", "TextSecondaryBrush",
+                        "CapsuleBgBrush", "CapsuleBorderBrush", "CapsuleTextBrush", "CapsuleAccentBrush", "CapsuleDotRingBrush"
+                    };
+
+                    foreach (ThemeDefinition def in ThemeService.AllThemes)
+                    {
+                        Assert.True(LocalizationService.HasKeyInLanguage(LocalizationService.LangEnglish, def.NameKey));
+                        Assert.True(LocalizationService.HasKeyInLanguage(LocalizationService.LangEgyptianArabic, def.NameKey));
+
+                        settingsWin.SelectAppTheme(def.Id);
+                        Assert.Equal(def.Id, settingsSvc.Current.AppThemeId);
+                        Assert.Equal(def.Id, theme.ActiveAppTheme.Id);
+                        Assert.Equal(def.Id, theme.ActiveCapsuleTheme.Id);
+
+                        foreach (string brushKey in requiredBrushes)
+                        {
+                            Assert.IsType<SolidColorBrush>(Application.Current!.Resources[brushKey]);
+                        }
+                    }
+
+                    // Verify independent Capsule theme + persistence round-trip
+                    settingsWin.SelectAppTheme("ocean");
+                    settingsWin.SelectCapsuleTheme("crimson");
+                    Assert.False(settingsSvc.Current.SyncCapsuleTheme);
+                    Assert.Equal("ocean", settingsSvc.Current.AppThemeId);
+                    Assert.Equal("crimson", settingsSvc.Current.CapsuleThemeId);
+                    Assert.Equal("ocean", theme.ActiveAppTheme.Id);
+                    Assert.Equal("crimson", theme.ActiveCapsuleTheme.Id);
+
+                    SolidColorBrush appAccent = Assert.IsType<SolidColorBrush>(Application.Current!.Resources["AccentBrush"]);
+                    SolidColorBrush capAccent = Assert.IsType<SolidColorBrush>(Application.Current!.Resources["CapsuleAccentBrush"]);
+                    Assert.NotEqual(appAccent.Color, capAccent.Color);
+
+                    // Reload from disk to verify persistence of AppThemeId, CapsuleThemeId, SyncCapsuleTheme
+                    SettingsService reloaded = new SettingsService(settingsSvc.SettingsPath);
+                    Assert.Equal("ocean", reloaded.Current.AppThemeId);
+                    Assert.Equal("crimson", reloaded.Current.CapsuleThemeId);
+                    Assert.False(reloaded.Current.SyncCapsuleTheme);
+
+                    // Sync back to app theme
+                    settingsWin.SetSyncCapsuleTheme(true);
+                    Assert.True(settingsSvc.Current.SyncCapsuleTheme);
+                    Assert.Equal("ocean", theme.ActiveCapsuleTheme.Id);
 
                     // Verify header stats are rendered completely without truncation
                     Assert.Contains("RAM:", settingsWin.HeaderStatsText.Text, StringComparison.Ordinal);
@@ -532,6 +585,7 @@ namespace ClearCore.Tests
                     settingsWin.ApplyAppFiltersAndSorting();
 
                     settingsWin.Close();
+                    capsule.Close();
                 }
                 catch (Exception ex)
                 {

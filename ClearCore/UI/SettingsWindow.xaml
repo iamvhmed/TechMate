@@ -4,15 +4,17 @@
         xmlns:services="clr-namespace:ClearCore.Services"
         Title="ClearCore"
         Icon="pack://application:,,,/ClearCore;component/Assets/clearcore.ico"
-        Width="820"
-        Height="650"
-        MinWidth="770"
-        MinHeight="590"
+        Width="860"
+        Height="680"
+        MinWidth="800"
+        MinHeight="610"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource WindowBgBrush}"
+        Background="{DynamicResource AppBgBrush}"
         Foreground="{DynamicResource TextPrimaryBrush}"
         FlowDirection="{Binding Source={x:Static services:LocalizationService.Instance}, Path=CurrentFlowDirection}"
-        FontFamily="Segoe UI Variable Text, Segoe UI"
+        FontFamily="{StaticResource BodyFontFamily}"
+        TextOptions.TextFormattingMode="Ideal"
+        RenderOptions.ClearTypeHint="Enabled"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True">
     <Grid>
@@ -22,12 +24,12 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Top Header Bar (Untruncated Metrics + Bilingual Switcher + Clean RAM Action) -->
+        <!-- Refined Fluent Header Bar -->
         <Border Grid.Row="0"
                 Background="{DynamicResource HeaderBgBrush}"
-                BorderBrush="{DynamicResource CardBorderBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,0,0,1"
-                Padding="20,13">
+                Padding="22,14">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -42,57 +44,61 @@
                        VerticalAlignment="Center"
                        RenderOptions.BitmapScalingMode="HighQuality" />
 
-                <StackPanel Grid.Column="1" Margin="14,0,14,0" VerticalAlignment="Center">
-                    <WrapPanel VerticalAlignment="Center">
+                <StackPanel Grid.Column="1" Margin="14,0,16,0" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="ClearCore"
                                    FlowDirection="LeftToRight"
-                                   FontFamily="Segoe UI Variable Display, Segoe UI"
-                                   FontSize="19.5"
+                                   FontFamily="{StaticResource DisplayFontFamily}"
+                                   FontSize="20"
                                    FontWeight="Bold"
+                                   VerticalAlignment="Center"
                                    Foreground="{DynamicResource TextPrimaryBrush}" />
 
                         <Border x:Name="AdminBadgeBorder"
-                                Margin="10,2,0,0"
-                                CornerRadius="5"
-                                Padding="8,2"
-                                Background="{DynamicResource BadgeBgBrush}"
-                                VerticalAlignment="Center">
+                                Margin="10,0,0,0"
+                                Style="{StaticResource BadgePillStyle}">
                             <TextBlock x:Name="AdminBadgeText"
                                        FlowDirection="LeftToRight"
                                        Text="✓ Admin"
+                                       FontFamily="{StaticResource NumericFontFamily}"
                                        FontSize="11"
                                        FontWeight="SemiBold"
-                                       Foreground="{DynamicResource BadgeTextBrush}" />
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource AccentBrush}" />
                         </Border>
-                    </WrapPanel>
+                    </StackPanel>
 
-                    <!-- Always LTR & wide enough so RAM, Available, and CPU never clip -->
+                    <!-- Untruncated LTR live readout with focal SemiBold metrics -->
                     <TextBlock x:Name="HeaderStatsText"
                                FlowDirection="LeftToRight"
                                HorizontalAlignment="Left"
-                               Text="RAM: -- / -- GB   ·   Available: -- GB   ·   CPU: --%"
+                               FontFamily="{StaticResource NumericFontFamily}"
                                FontSize="12.5"
-                               Margin="0,3,0,0"
+                               FontWeight="SemiBold"
+                               Margin="0,4,0,0"
                                TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Text="RAM: -- / -- GB   ·   Available: -- GB   ·   CPU: --%" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="2"
                             Orientation="Horizontal"
                             FlowDirection="LeftToRight"
                             VerticalAlignment="Center">
-                    <!-- Bilingual Switcher Pill (مصري | EN) -->
+                    <!-- Bilingual Segmented Switcher (مصري | EN) -->
                     <Border Background="{DynamicResource InputBgBrush}"
-                            BorderBrush="{DynamicResource CardBorderBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}"
                             BorderThickness="1"
-                            CornerRadius="7"
+                            CornerRadius="8"
                             Padding="2"
+                            Height="34"
                             Margin="0,0,10,0"
                             VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
                             <Button x:Name="LangArabicButton"
                                     Content="مصري"
-                                    Padding="10,4"
+                                    MinWidth="52"
+                                    Padding="10,0"
                                     FontSize="12"
                                     FontWeight="SemiBold"
                                     BorderThickness="0"
@@ -101,7 +107,7 @@
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
                                         <Border Background="{TemplateBinding Background}"
-                                                CornerRadius="5"
+                                                CornerRadius="6"
                                                 Padding="{TemplateBinding Padding}">
                                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                                         </Border>
@@ -110,7 +116,8 @@
                             </Button>
                             <Button x:Name="LangEnglishButton"
                                     Content="EN"
-                                    Padding="10,4"
+                                    MinWidth="42"
+                                    Padding="10,0"
                                     FontSize="12"
                                     FontWeight="SemiBold"
                                     BorderThickness="0"
@@ -119,7 +126,7 @@
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
                                         <Border Background="{TemplateBinding Background}"
-                                                CornerRadius="5"
+                                                CornerRadius="6"
                                                 Padding="{TemplateBinding Padding}">
                                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                                         </Border>
@@ -130,17 +137,18 @@
                     </Border>
 
                     <Button x:Name="CleanRamHeaderButton"
+                            MinWidth="136"
                             Content="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[BtnCleanRamNow]}"
-                            Style="{StaticResource FluentPrimaryButtonStyle}"
+                            Style="{StaticResource PrimaryButtonStyle}"
                             Click="OnCleanRamClick" />
                 </StackPanel>
             </Grid>
         </Border>
 
-        <!-- Exactly 3 Clean High-Value Tabs -->
+        <!-- Streamlined 3-Tab Layout -->
         <TabControl x:Name="MainTabs"
                     Grid.Row="1"
-                    Margin="16,10,16,6"
+                    Margin="18,12,18,6"
                     Background="Transparent"
                     BorderThickness="0"
                     SelectionChanged="OnMainTabSelectionChanged">
@@ -148,11 +156,11 @@
                 <Style TargetType="TabItem" BasedOn="{StaticResource FluentTabItemStyle}" />
             </TabControl.Resources>
 
-            <!-- TAB 1: RAM & Auto-Clean -->
+            <!-- TAB 1: RAM & Auto-Clean (+ Sleek Appearance & 10-Color Live Themes Card) -->
             <TabItem Header="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[TabRam]}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="2,10,6,4">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="2,10,8,4">
                     <StackPanel>
-                        <!-- Auto-Clean Trigger & Timing Card -->
+                        <!-- Smart Auto-Clean & Timing -->
                         <Border Style="{StaticResource FluentCardStyle}">
                             <StackPanel>
                                 <Grid>
@@ -160,15 +168,17 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                    <StackPanel Grid.Column="0" Margin="0,0,14,0">
                                         <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CardAutoCleanTitle]}"
-                                                   FontSize="14"
+                                                   FontFamily="{StaticResource DisplayFontFamily}"
+                                                   FontSize="14.5"
                                                    FontWeight="SemiBold"
                                                    Foreground="{DynamicResource TextPrimaryBrush}" />
                                         <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CardAutoCleanDesc]}"
                                                    FontSize="12"
+                                                   FontWeight="Regular"
                                                    TextWrapping="Wrap"
-                                                   Margin="0,2,0,0"
+                                                   Margin="0,3,0,0"
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                                     </StackPanel>
                                     <CheckBox x:Name="EnableAutoCleanToggle"
@@ -178,8 +188,8 @@
                                               Click="OnRamSettingsControlChanged" />
                                 </Grid>
 
-                                <!-- Threshold Slider (60% - 90%) -->
-                                <Grid Margin="0,14,0,0">
+                                <!-- RAM Threshold Slider -->
+                                <Grid Margin="0,16,0,0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
@@ -189,25 +199,30 @@
                                     <TextBlock Grid.Column="0"
                                                Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[LabelRamThreshold]}"
                                                FontSize="12.5"
+                                               FontWeight="Regular"
                                                VerticalAlignment="Center"
                                                Foreground="{DynamicResource TextPrimaryBrush}" />
                                     <Border Grid.Column="1"
                                             Margin="10,0,10,0"
-                                            Style="{StaticResource RecommendedBadgeStyle}">
+                                            Style="{StaticResource BadgePillStyle}">
                                         <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[BadgeThresholdRec]}"
                                                    FontSize="11"
                                                    FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource BadgeTextBrush}" />
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource AccentBrush}" />
                                     </Border>
                                     <TextBlock x:Name="ThresholdValueText"
                                                Grid.Column="3"
                                                FlowDirection="LeftToRight"
+                                               FontFamily="{StaticResource NumericFontFamily}"
                                                Text="75%"
-                                               FontSize="13.5"
+                                               FontSize="14"
                                                FontWeight="Bold"
+                                               VerticalAlignment="Center"
                                                Foreground="{DynamicResource AccentBrush}" />
                                 </Grid>
                                 <Slider x:Name="ThresholdSlider"
+                                        Style="{StaticResource FluentSliderStyle}"
                                         FlowDirection="LeftToRight"
                                         Minimum="60"
                                         Maximum="90"
@@ -216,60 +231,62 @@
                                         Margin="0,6,0,0"
                                         ValueChanged="OnThresholdSliderChanged" />
 
-                                <!-- Timing Schedule Options with Recommended SSD-Safe Badges -->
+                                <!-- Timing Schedule Selector -->
                                 <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[LabelScheduleMode]}"
                                            FontSize="12.5"
                                            FontWeight="SemiBold"
-                                           Margin="0,14,0,8"
+                                           Margin="0,14,0,9"
                                            Foreground="{DynamicResource TextPrimaryBrush}" />
 
                                 <StackPanel>
                                     <RadioButton x:Name="SchedSmart15Radio"
+                                                 Style="{StaticResource FluentRadioButtonStyle}"
                                                  GroupName="AutoCleanSched"
-                                                 Margin="0,0,0,7"
-                                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                                 Margin="0,0,0,8"
                                                  Checked="OnScheduleRadioChecked">
                                         <WrapPanel VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[SchedSmart15]}"
                                                        VerticalAlignment="Center"
                                                        FontSize="12.5" />
-                                            <Border Margin="8,0,0,0" Style="{StaticResource RecommendedBadgeStyle}">
+                                            <Border Margin="9,0,0,0" Style="{StaticResource BadgePillStyle}">
                                                 <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[SchedSmart15Badge]}"
                                                            FontSize="10.5"
                                                            FontWeight="SemiBold"
-                                                           Foreground="{DynamicResource BadgeTextBrush}" />
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource AccentBrush}" />
                                             </Border>
                                         </WrapPanel>
                                     </RadioButton>
 
                                     <RadioButton x:Name="SchedSmart30Radio"
+                                                 Style="{StaticResource FluentRadioButtonStyle}"
                                                  GroupName="AutoCleanSched"
-                                                 Margin="0,0,0,7"
-                                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                                 Margin="0,0,0,8"
                                                  Checked="OnScheduleRadioChecked">
                                         <WrapPanel VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[SchedSmart30]}"
                                                        VerticalAlignment="Center"
                                                        FontSize="12.5" />
-                                            <Border Margin="8,0,0,0" Style="{StaticResource RecommendedBadgeStyle}">
+                                            <Border Margin="9,0,0,0" Style="{StaticResource BadgePillStyle}">
                                                 <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[SchedSmart30Badge]}"
                                                            FontSize="10.5"
                                                            FontWeight="SemiBold"
-                                                           Foreground="{DynamicResource BadgeTextBrush}" />
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource AccentBrush}" />
                                             </Border>
                                         </WrapPanel>
                                     </RadioButton>
 
                                     <RadioButton x:Name="SchedPeriodic30Radio"
+                                                 Style="{StaticResource FluentRadioButtonStyle}"
                                                  GroupName="AutoCleanSched"
-                                                 Margin="0,0,0,7"
-                                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                                 Margin="0,0,0,8"
                                                  Content="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[SchedPeriodic30]}"
                                                  Checked="OnScheduleRadioChecked" />
 
                                     <RadioButton x:Name="SchedPeriodic60Radio"
+                                                 Style="{StaticResource FluentRadioButtonStyle}"
                                                  GroupName="AutoCleanSched"
-                                                 Foreground="{DynamicResource TextPrimaryBrush}"
                                                  Content="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[SchedPeriodic60]}"
                                                  Checked="OnScheduleRadioChecked" />
                                 </StackPanel>
@@ -285,13 +302,15 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" Margin="0,0,16,0">
                                     <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CardStandbyTitle]}"
-                                               FontSize="14"
+                                               FontFamily="{StaticResource DisplayFontFamily}"
+                                               FontSize="14.5"
                                                FontWeight="SemiBold"
                                                Foreground="{DynamicResource TextPrimaryBrush}" />
                                     <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CardStandbyDesc]}"
                                                FontSize="12"
+                                               FontWeight="Regular"
                                                TextWrapping="Wrap"
-                                               Margin="0,2,0,0"
+                                               Margin="0,3,0,0"
                                                Foreground="{DynamicResource TextSecondaryBrush}" />
                                 </StackPanel>
                                 <CheckBox x:Name="PurgeStandbyToggle"
@@ -302,15 +321,110 @@
                             </Grid>
                         </Border>
 
-                        <!-- Behavior & Exclusions Card -->
+                        <!-- Appearance & 10-Color Live Themes Card -->
+                        <Border Style="{StaticResource FluentCardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CardAppearanceTitle]}"
+                                           FontFamily="{StaticResource DisplayFontFamily}"
+                                           FontSize="14.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CardAppearanceDesc]}"
+                                           FontSize="12"
+                                           FontWeight="Regular"
+                                           TextWrapping="Wrap"
+                                           Margin="0,3,0,12"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+
+                                <!-- App Theme 10 Swatches -->
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0"
+                                               Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[LabelAppTheme]}"
+                                               FontSize="12.5"
+                                               FontWeight="SemiBold"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <Border Grid.Column="2" Style="{StaticResource SizePillStyle}">
+                                        <TextBlock x:Name="SelectedAppThemeNameText"
+                                                   FontSize="11"
+                                                   FontWeight="SemiBold"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource AccentBrush}" />
+                                    </Border>
+                                </Grid>
+                                <WrapPanel x:Name="AppThemeSwatchesPanel"
+                                           FlowDirection="LeftToRight"
+                                           HorizontalAlignment="Left"
+                                           Margin="0,0,0,14" />
+
+                                <!-- Floating Capsule Theme Sync Toggle + Independent 10 Swatches -->
+                                <Border Background="{DynamicResource InputBgBrush}"
+                                        BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="9"
+                                        Padding="12,10">
+                                    <StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[LabelCapsuleTheme]}"
+                                                           FontSize="12.5"
+                                                           FontWeight="SemiBold"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <Border x:Name="SelectedCapsuleThemeBadge"
+                                                        Margin="10,0,0,0"
+                                                        Style="{StaticResource SizePillStyle}">
+                                                    <TextBlock x:Name="SelectedCapsuleThemeNameText"
+                                                               FontSize="11"
+                                                               FontWeight="SemiBold"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource AccentBrush}" />
+                                                </Border>
+                                            </StackPanel>
+
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[ToggleMatchAppTheme]}"
+                                                       FontSize="12"
+                                                       Margin="10,0,10,0"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <CheckBox x:Name="MatchAppThemeToggle"
+                                                      Grid.Column="2"
+                                                      VerticalAlignment="Center"
+                                                      Style="{StaticResource FluentToggleSwitchStyle}"
+                                                      Click="OnMatchAppThemeToggled" />
+                                        </Grid>
+
+                                        <WrapPanel x:Name="CapsuleThemeSwatchesPanel"
+                                                   FlowDirection="LeftToRight"
+                                                   HorizontalAlignment="Left"
+                                                   Margin="0,10,0,0"
+                                                   Visibility="Collapsed" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Behavior, Startup & Exclusions Card -->
                         <Border Style="{StaticResource FluentCardStyle}" Margin="0">
                             <StackPanel>
                                 <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CardBehaviorTitle]}"
-                                           FontSize="14"
+                                           FontFamily="{StaticResource DisplayFontFamily}"
+                                           FontSize="14.5"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextPrimaryBrush}" />
 
-                                <Grid Margin="0,11,0,0">
+                                <Grid Margin="0,12,0,0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
@@ -340,33 +454,15 @@
                                               Click="OnStartWithWindowsToggled" />
                                 </Grid>
 
-                                <Grid Margin="0,10,0,0">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="150" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[LabelTheme]}"
-                                               FontSize="13"
-                                               VerticalAlignment="Center"
-                                               Foreground="{DynamicResource TextPrimaryBrush}" />
-                                    <ComboBox x:Name="ThemeComboBox"
-                                              Grid.Column="1"
-                                              SelectionChanged="OnThemeSelectionChanged">
-                                        <ComboBoxItem Content="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[ThemeSystem]}" Tag="System" />
-                                        <ComboBoxItem Content="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[ThemeDark]}" Tag="Dark" />
-                                        <ComboBoxItem Content="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[ThemeLight]}" Tag="Light" />
-                                    </ComboBox>
-                                </Grid>
-
                                 <!-- Inline Excluded Apps List -->
                                 <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[LabelExclusions]}"
                                            FontSize="12"
-                                           Margin="0,14,0,6"
+                                           Margin="0,14,0,7"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="165" />
+                                        <ColumnDefinition Width="175" />
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
@@ -377,27 +473,30 @@
                                              KeyDown="OnExclusionInputKeyDown" />
                                     <ComboBox x:Name="RunningProcessPicker"
                                               Grid.Column="1"
+                                              Height="32"
                                               FlowDirection="LeftToRight"
-                                              Margin="6,0,6,0"
+                                              Margin="8,0,8,0"
                                               VerticalContentAlignment="Center" />
                                     <Button Grid.Column="2"
+                                            MinWidth="74"
                                             Content="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[BtnAdd]}"
                                             Margin="0,0,6,0"
-                                            Style="{StaticResource FluentSecondaryButtonStyle}"
+                                            Style="{StaticResource SecondaryButtonStyle}"
                                             Click="OnAddExclusionClick" />
                                     <Button Grid.Column="3"
+                                            MinWidth="78"
                                             Content="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[BtnRemove]}"
-                                            Style="{StaticResource FluentSecondaryButtonStyle}"
+                                            Style="{StaticResource DangerSubtleButtonStyle}"
                                             Click="OnRemoveExclusionClick" />
                                 </Grid>
 
                                 <ListBox x:Name="ExclusionsListBox"
-                                         Height="66"
-                                         Margin="0,6,0,0"
+                                         Height="68"
+                                         Margin="0,8,0,0"
                                          FlowDirection="LeftToRight"
                                          Background="{DynamicResource InputBgBrush}"
                                          Foreground="{DynamicResource TextPrimaryBrush}"
-                                         BorderBrush="{DynamicResource CardBorderBrush}"
+                                         BorderBrush="{DynamicResource BorderBrush}"
                                          BorderThickness="1"
                                          FontSize="12.5" />
                             </StackPanel>
@@ -408,26 +507,47 @@
 
             <!-- TAB 2: Deep C: Cleanup & Monthly Auto-Clean -->
             <TabItem Header="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[TabDisk]}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="2,10,6,4">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="2,10,8,4">
                     <StackPanel>
-                        <!-- Explicit Protected Guarantee Badge -->
-                        <Border CornerRadius="8"
-                                Padding="12,9"
-                                Margin="0,0,0,10"
-                                Background="{DynamicResource BadgeBgBrush}"
-                                BorderBrush="{DynamicResource AccentBrush}"
+                        <!-- Explicit Protected Guarantee Banner -->
+                        <Border CornerRadius="10"
+                                Padding="12,10"
+                                Margin="0,0,0,12"
+                                Background="{DynamicResource AccentSoftBrush}"
+                                BorderBrush="{DynamicResource AccentBorderBrush}"
                                 BorderThickness="1">
-                            <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[ProtectedGuarantee]}"
-                                       FontSize="12.2"
-                                       FontWeight="SemiBold"
-                                       TextWrapping="Wrap"
-                                       Foreground="{DynamicResource BadgeTextBrush}" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0"
+                                        Background="{DynamicResource AccentBrush}"
+                                        CornerRadius="9"
+                                        Height="20"
+                                        Padding="8,0"
+                                        Margin="0,0,10,0"
+                                        VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[ProtectedBadge]}"
+                                               FontSize="10.5"
+                                               FontWeight="Bold"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource AccentFgBrush}" />
+                                </Border>
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[ProtectedGuarantee]}"
+                                           FontSize="12.2"
+                                           FontWeight="Regular"
+                                           TextWrapping="Wrap"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                            </Grid>
                         </Border>
 
                         <!-- Deep Safe C: Cleanup Categories -->
                         <Border Style="{StaticResource FluentCardStyle}">
                             <StackPanel>
-                                <Grid Margin="0,0,0,12">
+                                <Grid Margin="0,0,0,14">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
@@ -435,7 +555,8 @@
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0"
                                                Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CardDeepCleanTitle]}"
-                                               FontSize="14"
+                                               FontFamily="{StaticResource DisplayFontFamily}"
+                                               FontSize="14.5"
                                                FontWeight="SemiBold"
                                                VerticalAlignment="Center"
                                                Foreground="{DynamicResource TextPrimaryBrush}" />
@@ -443,88 +564,98 @@
                                             Grid.Column="1"
                                             Margin="0,0,8,0"
                                             Content="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[BtnScanSpace]}"
-                                            Style="{StaticResource FluentSecondaryButtonStyle}"
+                                            Style="{StaticResource SecondaryButtonStyle}"
                                             Click="OnScanDiskClick" />
                                     <Button x:Name="CleanDiskButton"
                                             Grid.Column="2"
                                             Content="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[BtnCleanSelected]}"
-                                            Style="{StaticResource FluentPrimaryButtonStyle}"
+                                            Style="{StaticResource PrimaryButtonStyle}"
                                             Click="OnCleanDiskClick" />
                                 </Grid>
 
                                 <!-- Category 1: User & Windows Temp -->
-                                <Grid Margin="0,4,0,8">
+                                <Grid Margin="0,4,0,10">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <CheckBox x:Name="CatTempCheck" Grid.Column="0" IsChecked="True" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                    <StackPanel Grid.Column="1">
+                                    <CheckBox x:Name="CatTempCheck" Style="{StaticResource FluentCheckBoxStyle}" Grid.Column="0" IsChecked="True" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                    <StackPanel Grid.Column="1" Margin="4,0,12,0">
                                         <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CatTempTitle]}" FontWeight="SemiBold" FontSize="13" />
-                                        <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CatTempDesc]}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CatTempDesc]}" FontSize="11.5" FontWeight="Regular" Foreground="{DynamicResource TextSecondaryBrush}" />
                                     </StackPanel>
-                                    <TextBlock x:Name="CatTempSizeText" Grid.Column="2" FlowDirection="LeftToRight" Text="—" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}" />
+                                    <Border Grid.Column="2" Style="{StaticResource SizePillStyle}">
+                                        <TextBlock x:Name="CatTempSizeText" FlowDirection="LeftToRight" FontFamily="{StaticResource NumericFontFamily}" Text="—" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}" />
+                                    </Border>
                                 </Grid>
 
                                 <!-- Category 2: Windows Update Download Cache -->
-                                <Grid Margin="0,4,0,8">
+                                <Grid Margin="0,4,0,10">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <CheckBox x:Name="CatWuCheck" Grid.Column="0" IsChecked="True" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                    <StackPanel Grid.Column="1">
+                                    <CheckBox x:Name="CatWuCheck" Style="{StaticResource FluentCheckBoxStyle}" Grid.Column="0" IsChecked="True" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                    <StackPanel Grid.Column="1" Margin="4,0,12,0">
                                         <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CatWuTitle]}" FontWeight="SemiBold" FontSize="13" />
-                                        <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CatWuDesc]}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CatWuDesc]}" FontSize="11.5" FontWeight="Regular" Foreground="{DynamicResource TextSecondaryBrush}" />
                                     </StackPanel>
-                                    <TextBlock x:Name="CatWuSizeText" Grid.Column="2" FlowDirection="LeftToRight" Text="—" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}" />
+                                    <Border Grid.Column="2" Style="{StaticResource SizePillStyle}">
+                                        <TextBlock x:Name="CatWuSizeText" FlowDirection="LeftToRight" FontFamily="{StaticResource NumericFontFamily}" Text="—" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}" />
+                                    </Border>
                                 </Grid>
 
                                 <!-- Category 3: Delivery Optimization -->
-                                <Grid Margin="0,4,0,8">
+                                <Grid Margin="0,4,0,10">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <CheckBox x:Name="CatDoCheck" Grid.Column="0" IsChecked="True" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                    <StackPanel Grid.Column="1">
+                                    <CheckBox x:Name="CatDoCheck" Style="{StaticResource FluentCheckBoxStyle}" Grid.Column="0" IsChecked="True" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                    <StackPanel Grid.Column="1" Margin="4,0,12,0">
                                         <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CatDoTitle]}" FontWeight="SemiBold" FontSize="13" />
-                                        <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CatDoDesc]}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CatDoDesc]}" FontSize="11.5" FontWeight="Regular" Foreground="{DynamicResource TextSecondaryBrush}" />
                                     </StackPanel>
-                                    <TextBlock x:Name="CatDoSizeText" Grid.Column="2" FlowDirection="LeftToRight" Text="—" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}" />
+                                    <Border Grid.Column="2" Style="{StaticResource SizePillStyle}">
+                                        <TextBlock x:Name="CatDoSizeText" FlowDirection="LeftToRight" FontFamily="{StaticResource NumericFontFamily}" Text="—" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}" />
+                                    </Border>
                                 </Grid>
 
                                 <!-- Category 4: WER, Crash Dumps & Old Logs -->
-                                <Grid Margin="0,4,0,8">
+                                <Grid Margin="0,4,0,10">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <CheckBox x:Name="CatWerCheck" Grid.Column="0" IsChecked="True" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                    <StackPanel Grid.Column="1">
+                                    <CheckBox x:Name="CatWerCheck" Style="{StaticResource FluentCheckBoxStyle}" Grid.Column="0" IsChecked="True" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                    <StackPanel Grid.Column="1" Margin="4,0,12,0">
                                         <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CatWerTitle]}" FontWeight="SemiBold" FontSize="13" />
-                                        <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CatWerDesc]}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CatWerDesc]}" FontSize="11.5" FontWeight="Regular" Foreground="{DynamicResource TextSecondaryBrush}" />
                                     </StackPanel>
-                                    <TextBlock x:Name="CatWerSizeText" Grid.Column="2" FlowDirection="LeftToRight" Text="—" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}" />
+                                    <Border Grid.Column="2" Style="{StaticResource SizePillStyle}">
+                                        <TextBlock x:Name="CatWerSizeText" FlowDirection="LeftToRight" FontFamily="{StaticResource NumericFontFamily}" Text="—" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}" />
+                                    </Border>
                                 </Grid>
 
                                 <!-- Category 5: DirectX / GPU Shader Cache & Thumbnails -->
-                                <Grid Margin="0,4,0,8">
+                                <Grid Margin="0,4,0,10">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <CheckBox x:Name="CatShaderCheck" Grid.Column="0" IsChecked="True" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                    <StackPanel Grid.Column="1">
+                                    <CheckBox x:Name="CatShaderCheck" Style="{StaticResource FluentCheckBoxStyle}" Grid.Column="0" IsChecked="True" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                    <StackPanel Grid.Column="1" Margin="4,0,12,0">
                                         <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CatShaderTitle]}" FontWeight="SemiBold" FontSize="13" />
-                                        <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CatShaderDesc]}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CatShaderDesc]}" FontSize="11.5" FontWeight="Regular" Foreground="{DynamicResource TextSecondaryBrush}" />
                                     </StackPanel>
-                                    <TextBlock x:Name="CatShaderSizeText" Grid.Column="2" FlowDirection="LeftToRight" Text="—" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}" />
+                                    <Border Grid.Column="2" Style="{StaticResource SizePillStyle}">
+                                        <TextBlock x:Name="CatShaderSizeText" FlowDirection="LeftToRight" FontFamily="{StaticResource NumericFontFamily}" Text="—" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}" />
+                                    </Border>
                                 </Grid>
 
                                 <!-- Category 6: DISM Component Store & SSD ReTrim -->
@@ -534,17 +665,19 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <CheckBox x:Name="CatDismCheck" Grid.Column="0" IsChecked="False" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                    <StackPanel Grid.Column="1">
+                                    <CheckBox x:Name="CatDismCheck" Style="{StaticResource FluentCheckBoxStyle}" Grid.Column="0" IsChecked="False" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                    <StackPanel Grid.Column="1" Margin="4,0,12,0">
                                         <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CatDismTitle]}" FontWeight="SemiBold" FontSize="13" />
-                                        <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CatDismDesc]}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CatDismDesc]}" FontSize="11.5" FontWeight="Regular" Foreground="{DynamicResource TextSecondaryBrush}" />
                                     </StackPanel>
-                                    <TextBlock x:Name="CatDismSizeText"
-                                               Grid.Column="2"
-                                               Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[ScanSystemTaskBadge]}"
-                                               FontSize="11.5"
-                                               VerticalAlignment="Center"
-                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <Border Grid.Column="2" Style="{StaticResource SizePillStyle}">
+                                        <TextBlock x:Name="CatDismSizeText"
+                                                   Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[ScanSystemTaskBadge]}"
+                                                   FontSize="11"
+                                                   FontWeight="Medium"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </Border>
                                 </Grid>
                             </StackPanel>
                         </Border>
@@ -559,13 +692,15 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" Margin="0,0,16,0">
                                         <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CardMonthlyTitle]}"
-                                                   FontSize="14"
+                                                   FontFamily="{StaticResource DisplayFontFamily}"
+                                                   FontSize="14.5"
                                                    FontWeight="SemiBold"
                                                    Foreground="{DynamicResource TextPrimaryBrush}" />
                                         <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CardMonthlyDesc]}"
                                                    FontSize="12"
+                                                   FontWeight="Regular"
                                                    TextWrapping="Wrap"
-                                                   Margin="0,2,0,0"
+                                                   Margin="0,3,0,0"
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                                     </StackPanel>
                                     <CheckBox x:Name="MonthlyCleanToggle"
@@ -581,6 +716,7 @@
                                                Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <TextBlock x:Name="LastCleanedValueText"
                                                FlowDirection="LeftToRight"
+                                               FontFamily="{StaticResource NumericFontFamily}"
                                                Margin="6,0,24,0"
                                                FontSize="12.5"
                                                FontWeight="SemiBold"
@@ -591,6 +727,7 @@
                                                Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <TextBlock x:Name="NextScheduledValueText"
                                                FlowDirection="LeftToRight"
+                                               FontFamily="{StaticResource NumericFontFamily}"
                                                Margin="6,0,0,0"
                                                FontSize="12.5"
                                                FontWeight="SemiBold"
@@ -620,47 +757,51 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CardAppsTitle]}"
-                                           FontSize="14"
+                                           FontFamily="{StaticResource DisplayFontFamily}"
+                                           FontSize="14.5"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextPrimaryBrush}" />
                                 <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CardAppsDesc]}"
                                            FontSize="12"
-                                           Margin="0,2,0,0"
+                                           FontWeight="Regular"
+                                           Margin="0,3,0,0"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                             </StackPanel>
                             <Button x:Name="RefreshAppsButton"
                                     Grid.Column="1"
                                     VerticalAlignment="Center"
                                     Content="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[BtnRefresh]}"
-                                    Style="{StaticResource FluentSecondaryButtonStyle}"
+                                    Style="{StaticResource SecondaryButtonStyle}"
                                     Click="OnRefreshAppsClick" />
                         </Grid>
 
                         <!-- Sort & Filter Controls -->
-                        <WrapPanel Grid.Row="1" Margin="0,10,0,10" VerticalAlignment="Center">
+                        <WrapPanel Grid.Row="1" Margin="0,12,0,12" VerticalAlignment="Center">
                             <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[LabelSortBy]}"
                                        VerticalAlignment="Center"
                                        Margin="0,0,8,0"
                                        FontSize="12.5"
                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                             <ComboBox x:Name="AppsSortComboBox"
-                                      Width="175"
+                                      Width="185"
+                                      Height="32"
                                       Margin="0,0,16,0"
+                                      VerticalContentAlignment="Center"
                                       SelectionChanged="OnAppsFilterOrSortChanged">
                                 <ComboBoxItem Content="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[SortLargest]}" Tag="Size" IsSelected="True" />
                                 <ComboBoxItem Content="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[SortLongestUnused]}" Tag="Unused" />
                             </ComboBox>
 
                             <CheckBox x:Name="Filter200MbCheckBox"
+                                      Style="{StaticResource FluentCheckBoxStyle}"
                                       VerticalAlignment="Center"
                                       Margin="0,0,16,0"
-                                      Foreground="{DynamicResource TextPrimaryBrush}"
                                       Content="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[Filter200Mb]}"
                                       Click="OnAppsFilterClick" />
 
                             <CheckBox x:Name="Filter30DaysCheckBox"
+                                      Style="{StaticResource FluentCheckBoxStyle}"
                                       VerticalAlignment="Center"
-                                      Foreground="{DynamicResource TextPrimaryBrush}"
                                       Content="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[Filter30Days]}"
                                       Click="OnAppsFilterClick" />
                         </WrapPanel>
@@ -674,22 +815,22 @@
                                   CanUserDeleteRows="False"
                                   HeadersVisibility="Column"
                                   GridLinesVisibility="Horizontal"
-                                  HorizontalGridLinesBrush="{DynamicResource CardBorderBrush}"
+                                  HorizontalGridLinesBrush="{DynamicResource BorderBrush}"
                                   Background="{DynamicResource InputBgBrush}"
                                   RowBackground="{DynamicResource InputBgBrush}"
                                   AlternatingRowBackground="{DynamicResource RowAltBgBrush}"
                                   Foreground="{DynamicResource TextPrimaryBrush}"
-                                  BorderBrush="{DynamicResource CardBorderBrush}"
+                                  BorderBrush="{DynamicResource BorderBrush}"
                                   BorderThickness="1"
-                                  RowHeight="36"
+                                  RowHeight="42"
                                   FontSize="12.5">
                             <DataGrid.ColumnHeaderStyle>
                                 <Style TargetType="DataGridColumnHeader">
                                     <Setter Property="Background" Value="{DynamicResource HeaderBgBrush}" />
                                     <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
                                     <Setter Property="FontWeight" Value="SemiBold" />
-                                    <Setter Property="Padding" Value="10,7" />
-                                    <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+                                    <Setter Property="Padding" Value="10,8" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
                                     <Setter Property="BorderThickness" Value="0,0,0,1" />
                                 </Style>
                             </DataGrid.ColumnHeaderStyle>
@@ -699,17 +840,18 @@
                                         <DataTemplate>
                                             <StackPanel VerticalAlignment="Center" Margin="8,0">
                                                 <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding Publisher}" FontSize="10.8" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Publisher}" FontSize="11" FontWeight="Regular" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
 
-                                <DataGridTemplateColumn Width="105" Header="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[ColSize]}">
+                                <DataGridTemplateColumn Width="104" Header="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[ColSize]}">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding SizeFormatted}"
                                                        FlowDirection="LeftToRight"
+                                                       FontFamily="{StaticResource NumericFontFamily}"
                                                        VerticalAlignment="Center"
                                                        Margin="8,0"
                                                        FontWeight="SemiBold"
@@ -718,36 +860,39 @@
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
 
-                                <DataGridTemplateColumn Width="230" Header="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[ColLastUsed]}">
+                                <DataGridTemplateColumn Width="225" Header="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[ColLastUsed]}">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding UsageDisplayText}"
                                                        VerticalAlignment="Center"
                                                        Margin="8,0"
                                                        FontSize="11.8"
+                                                       FontWeight="Regular"
                                                        TextTrimming="CharacterEllipsis"
                                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
 
-                                <DataGridTemplateColumn Width="195" Header="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[ColActions]}">
+                                <DataGridTemplateColumn Width="216" Header="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[ColActions]}">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0">
                                                 <Button Content="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[BtnOpenFolder]}"
                                                         IsEnabled="{Binding HasInstallFolder}"
-                                                        Padding="8,3"
+                                                        MinHeight="28"
+                                                        Padding="10,0"
                                                         Margin="0,0,6,0"
                                                         FontSize="11.5"
-                                                        Style="{StaticResource FluentSecondaryButtonStyle}"
+                                                        Style="{StaticResource SecondaryButtonStyle}"
                                                         Tag="{Binding}"
                                                         Click="OnOpenAppFolderClick" />
                                                 <Button Content="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[BtnUninstall]}"
                                                         IsEnabled="{Binding CanUninstall}"
-                                                        Padding="8,3"
+                                                        MinHeight="28"
+                                                        Padding="10,0"
                                                         FontSize="11.5"
-                                                        Style="{StaticResource FluentSecondaryButtonStyle}"
+                                                        Style="{StaticResource DangerSubtleButtonStyle}"
                                                         Tag="{Binding}"
                                                         Click="OnUninstallAppClick" />
                                             </StackPanel>
@@ -761,12 +906,12 @@
             </TabItem>
         </TabControl>
 
-        <!-- Footer Bar with Visible Ahmed Farahat Signature -->
+        <!-- Clean Footer Bar with Visible Ahmed Farahat Signature -->
         <Border Grid.Row="2"
                 Background="{DynamicResource HeaderBgBrush}"
-                BorderBrush="{DynamicResource CardBorderBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,1,0,0"
-                Padding="20,8">
+                Padding="22,9">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -776,12 +921,14 @@
                            Grid.Column="0"
                            VerticalAlignment="Center"
                            FontSize="12"
+                           FontWeight="Regular"
                            TextTrimming="CharacterEllipsis"
                            Foreground="{DynamicResource TextSecondaryBrush}" />
                 <TextBlock Grid.Column="1"
                            FlowDirection="LeftToRight"
+                           FontFamily="{StaticResource NumericFontFamily}"
                            VerticalAlignment="Center"
-                           Margin="12,0,0,0"
+                           Margin="14,0,0,0"
                            FontSize="12"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource TextSecondaryBrush}"

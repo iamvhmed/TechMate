@@ -1,10 +1,11 @@
-## Build outputs
+## Build & release outputs
 [Bb]in/
 [Oo]bj/
 [Ll]og/
 [Ll]ogs/
 TestResults/
 publish/
+dist-release/
 
 ## Visual Studio / IDE
 .vs/

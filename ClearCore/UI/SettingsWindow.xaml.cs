@@ -9,6 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using ClearCore.Core;
 using ClearCore.Services;
 
@@ -21,10 +22,15 @@ namespace ClearCore.UI
         private readonly MemoryCleaner _memoryCleaner;
         private readonly DeepDiskCleaner _diskCleaner;
         private readonly UnusedAppsScanner _appsScanner;
-        private readonly ThemeManager _themeManager;
+        private readonly ThemeService _themeService;
 
         private readonly ObservableCollection<string> _exclusions = new ObservableCollection<string>();
         private readonly ObservableCollection<InstalledAppInfo> _displayedApps = new ObservableCollection<InstalledAppInfo>();
+        private readonly Dictionary<string, Border> _appSwatchRings = new Dictionary<string, Border>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, Border> _capsuleSwatchRings = new Dictionary<string, Border>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, Button> _appSwatchButtons = new Dictionary<string, Button>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, Button> _capsuleSwatchButtons = new Dictionary<string, Button>(StringComparer.OrdinalIgnoreCase);
+
         private IReadOnlyList<InstalledAppInfo> _allScannedApps = Array.Empty<InstalledAppInfo>();
         private bool _appsLoadedOnce;
         private bool _isInitializing = true;
@@ -35,39 +41,225 @@ namespace ClearCore.UI
             MemoryCleaner memoryCleaner,
             DeepDiskCleaner diskCleaner,
             UnusedAppsScanner appsScanner,
-            ThemeManager themeManager)
+            ThemeService themeService)
         {
             _settingsService = settingsService;
             _monitorService = monitorService;
             _memoryCleaner = memoryCleaner;
             _diskCleaner = diskCleaner;
             _appsScanner = appsScanner;
-            _themeManager = themeManager;
+            _themeService = themeService;
 
             InitializeComponent();
 
             ExclusionsListBox.ItemsSource = _exclusions;
             AppsDataGrid.ItemsSource = _displayedApps;
 
-            SourceInitialized += (_, _) => ThemeManager.ApplyWindowDwmAttributes(this, _themeManager.IsDark);
+            BuildThemeSwatchRows();
+
+            SourceInitialized += (_, _) => ThemeService.ApplyWindowDwmAttributes(this, _themeService.IsDark);
             Closed += OnWindowClosed;
 
             _monitorService.MetricsUpdated += OnMetricsUpdated;
             _monitorService.RamCleanCompleted += OnRamCleanCompleted;
             _monitorService.DiskCleanCompleted += OnDiskCleanCompleted;
             _memoryCleaner.CleaningStateChanged += OnCleaningStateChanged;
-            _themeManager.ThemeChanged += OnThemeChanged;
+            _themeService.AppThemeChanged += OnAppThemeChanged;
             LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
 
             LoadControlsFromSettings();
             RefreshRunningProcesses();
             UpdateAdminBadge();
             UpdateLanguageSwitcherVisuals();
+            UpdateThemeSwatchSelectionVisuals();
             UpdateMonthlyScheduleTexts();
             ApplyMetrics(_monitorService.LatestSnapshot);
             FooterStatusText.Text = LocalizationService.Instance["StatusReady"];
 
             _isInitializing = false;
+        }
+
+        private void BuildThemeSwatchRows()
+        {
+            AppThemeSwatchesPanel.Children.Clear();
+            CapsuleThemeSwatchesPanel.Children.Clear();
+            _appSwatchRings.Clear();
+            _capsuleSwatchRings.Clear();
+            _appSwatchButtons.Clear();
+            _capsuleSwatchButtons.Clear();
+
+            foreach (ThemeDefinition theme in ThemeService.AllThemes)
+            {
+                (Button appBtn, Border appRing) = CreateSwatchButton(theme, isCapsule: false);
+                _appSwatchButtons[theme.Id] = appBtn;
+                _appSwatchRings[theme.Id] = appRing;
+                AppThemeSwatchesPanel.Children.Add(appBtn);
+
+                (Button capBtn, Border capRing) = CreateSwatchButton(theme, isCapsule: true);
+                _capsuleSwatchButtons[theme.Id] = capBtn;
+                _capsuleSwatchRings[theme.Id] = capRing;
+                CapsuleThemeSwatchesPanel.Children.Add(capBtn);
+            }
+        }
+
+        private (Button Button, Border OuterRing) CreateSwatchButton(ThemeDefinition theme, bool isCapsule)
+        {
+            Border outerRing = new Border
+            {
+                Width = 28,
+                Height = 28,
+                CornerRadius = new CornerRadius(14),
+                BorderThickness = new Thickness(2),
+                BorderBrush = Brushes.Transparent,
+                Background = Brushes.Transparent,
+                Padding = new Thickness(2)
+            };
+
+            Grid inner = new Grid();
+            Ellipse dot = new Ellipse
+            {
+                Width = 18,
+                Height = 18,
+                Fill = ThemeService.CreateFrozenBrush(theme.SwatchHex),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            inner.Children.Add(dot);
+
+            // Light theme visual cue: crisp inner frost ring so Frost Light stands out immediately
+            if (!theme.IsDark)
+            {
+                Ellipse frostInner = new Ellipse
+                {
+                    Width = 9,
+                    Height = 9,
+                    Fill = Brushes.White,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                inner.Children.Add(frostInner);
+            }
+
+            outerRing.Child = inner;
+
+            Button btn = new Button
+            {
+                Content = outerRing,
+                Tag = theme.Id,
+                Width = 30,
+                Height = 30,
+                Margin = new Thickness(0, 0, 8, 4),
+                Cursor = Cursors.Hand,
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                Padding = new Thickness(0),
+                ToolTip = LocalizationService.Instance[theme.NameKey]
+            };
+
+            ControlTemplate flatTemplate = new ControlTemplate(typeof(Button));
+            FrameworkElementFactory presenter = new FrameworkElementFactory(typeof(ContentPresenter));
+            presenter.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            presenter.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+            flatTemplate.VisualTree = presenter;
+            btn.Template = flatTemplate;
+
+            btn.Click += (_, _) =>
+            {
+                if (isCapsule)
+                {
+                    SelectCapsuleTheme(theme.Id);
+                }
+                else
+                {
+                    SelectAppTheme(theme.Id);
+                }
+            };
+
+            return (btn, outerRing);
+        }
+
+        internal void SelectAppTheme(string themeId)
+        {
+            string normalized = ThemeService.NormalizeThemeId(themeId);
+            _settingsService.Update(s => s.AppThemeId = normalized);
+            AppSettings current = _settingsService.Current;
+            _themeService.ApplyThemes(current.AppThemeId, current.CapsuleThemeId, current.SyncCapsuleTheme);
+            UpdateThemeSwatchSelectionVisuals();
+        }
+
+        internal void SelectCapsuleTheme(string themeId)
+        {
+            string normalized = ThemeService.NormalizeThemeId(themeId);
+            _settingsService.Update(s =>
+            {
+                s.SyncCapsuleTheme = false;
+                s.CapsuleThemeId = normalized;
+            });
+            AppSettings current = _settingsService.Current;
+            MatchAppThemeToggle.IsChecked = false;
+            _themeService.ApplyThemes(current.AppThemeId, current.CapsuleThemeId, current.SyncCapsuleTheme);
+            UpdateThemeSwatchSelectionVisuals();
+        }
+
+        internal void SetSyncCapsuleTheme(bool sync)
+        {
+            _settingsService.Update(s => s.SyncCapsuleTheme = sync);
+            AppSettings current = _settingsService.Current;
+            MatchAppThemeToggle.IsChecked = sync;
+            _themeService.ApplyThemes(current.AppThemeId, current.CapsuleThemeId, current.SyncCapsuleTheme);
+            UpdateThemeSwatchSelectionVisuals();
+        }
+
+        private void OnMatchAppThemeToggled(object sender, RoutedEventArgs e)
+        {
+            if (_isInitializing)
+            {
+                return;
+            }
+
+            SetSyncCapsuleTheme(MatchAppThemeToggle.IsChecked == true);
+        }
+
+        private void UpdateThemeSwatchSelectionVisuals()
+        {
+            AppSettings s = _settingsService.Current;
+            ThemeDefinition appTheme = ThemeService.GetTheme(s.AppThemeId);
+            ThemeDefinition capTheme = s.SyncCapsuleTheme ? appTheme : ThemeService.GetTheme(s.CapsuleThemeId);
+            LocalizationService loc = LocalizationService.Instance;
+
+            SelectedAppThemeNameText.Text = loc[appTheme.NameKey];
+            SelectedCapsuleThemeNameText.Text = loc[capTheme.NameKey];
+            CapsuleThemeSwatchesPanel.Visibility = s.SyncCapsuleTheme ? Visibility.Collapsed : Visibility.Visible;
+
+            Brush activeRingBrush = TryFindResource("TextPrimaryBrush") as Brush ?? Brushes.White;
+            Brush inactiveRingBrush = TryFindResource("BorderBrush") as Brush ?? Brushes.Transparent;
+
+            foreach (ThemeDefinition t in ThemeService.AllThemes)
+            {
+                string localizedTitle = loc[t.NameKey];
+                if (_appSwatchButtons.TryGetValue(t.Id, out Button? ab))
+                {
+                    ab.ToolTip = localizedTitle;
+                }
+                if (_capsuleSwatchButtons.TryGetValue(t.Id, out Button? cb))
+                {
+                    cb.ToolTip = localizedTitle;
+                }
+
+                if (_appSwatchRings.TryGetValue(t.Id, out Border? aRing))
+                {
+                    bool selected = string.Equals(t.Id, appTheme.Id, StringComparison.OrdinalIgnoreCase);
+                    aRing.BorderBrush = selected ? activeRingBrush : inactiveRingBrush;
+                    aRing.BorderThickness = selected ? new Thickness(2.2) : new Thickness(1);
+                }
+
+                if (_capsuleSwatchRings.TryGetValue(t.Id, out Border? cRing))
+                {
+                    bool selected = string.Equals(t.Id, capTheme.Id, StringComparison.OrdinalIgnoreCase);
+                    cRing.BorderBrush = selected ? activeRingBrush : inactiveRingBrush;
+                    cRing.BorderThickness = selected ? new Thickness(2.2) : new Thickness(1);
+                }
+            }
         }
 
         private void LoadControlsFromSettings()
@@ -96,20 +288,11 @@ namespace ClearCore.UI
 
             PurgeStandbyToggle.IsChecked = s.PurgeStandbyList;
             ShowCapsuleToggle.IsChecked = s.ShowFloatingCapsule;
+            MatchAppThemeToggle.IsChecked = s.SyncCapsuleTheme;
 
             bool registered = StartupManager.IsStartupRegistered(fallbackSetting: s.StartWithWindows);
             StartWithWindowsToggle.IsChecked = registered;
             MonthlyCleanToggle.IsChecked = s.EnableMonthlyClean;
-
-            foreach (object item in ThemeComboBox.Items)
-            {
-                if (item is ComboBoxItem cbi &&
-                    string.Equals(cbi.Tag as string, s.ThemeMode, StringComparison.OrdinalIgnoreCase))
-                {
-                    ThemeComboBox.SelectedItem = cbi;
-                    break;
-                }
-            }
 
             _exclusions.Clear();
             foreach (string proc in s.ExcludedProcesses)
@@ -125,8 +308,9 @@ namespace ClearCore.UI
             if (elevated)
             {
                 AdminBadgeText.Text = loc["AdminVerified"];
-                AdminBadgeBorder.SetResourceReference(Border.BackgroundProperty, "BadgeBgBrush");
-                AdminBadgeText.SetResourceReference(TextBlock.ForegroundProperty, "BadgeTextBrush");
+                AdminBadgeBorder.SetResourceReference(Border.BackgroundProperty, "AccentSoftBrush");
+                AdminBadgeBorder.SetResourceReference(Border.BorderBrushProperty, "AccentBorderBrush");
+                AdminBadgeText.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
             }
             else
             {
@@ -138,10 +322,10 @@ namespace ClearCore.UI
         private void UpdateLanguageSwitcherVisuals()
         {
             bool isArabic = LocalizationService.Instance.IsArabic;
-            Brush activeBg = (Brush)FindResource("AccentBrush");
+            Brush activeBg = TryFindResource("AccentBrush") as Brush ?? Brushes.Teal;
+            Brush activeFg = TryFindResource("AccentFgBrush") as Brush ?? Brushes.White;
             Brush inactiveBg = Brushes.Transparent;
-            Brush activeFg = Brushes.White;
-            Brush inactiveFg = (Brush)FindResource("TextSecondaryBrush");
+            Brush inactiveFg = TryFindResource("TextSecondaryBrush") as Brush ?? Brushes.Gray;
 
             LangArabicButton.Background = isArabic ? activeBg : inactiveBg;
             LangArabicButton.Foreground = isArabic ? activeFg : inactiveFg;
@@ -227,6 +411,7 @@ namespace ClearCore.UI
             {
                 UpdateLanguageSwitcherVisuals();
                 UpdateAdminBadge();
+                UpdateThemeSwatchSelectionVisuals();
                 UpdateMonthlyScheduleTexts();
                 FooterStatusText.Text = LocalizationService.Instance["StatusReady"];
                 ApplyAppFiltersAndSorting();
@@ -285,12 +470,13 @@ namespace ClearCore.UI
             });
         }
 
-        private void OnThemeChanged(object? sender, bool isDark)
+        private void OnAppThemeChanged(object? sender, ThemeDefinition theme)
         {
             Dispatcher.BeginInvoke(() =>
             {
-                ThemeManager.ApplyWindowDwmAttributes(this, isDark);
+                ThemeService.ApplyWindowDwmAttributes(this, theme.IsDark);
                 UpdateLanguageSwitcherVisuals();
+                UpdateThemeSwatchSelectionVisuals();
             });
         }
 
@@ -394,18 +580,6 @@ namespace ClearCore.UI
                 _isInitializing = false;
                 FooterStatusText.Text = msg;
             }
-        }
-
-        private void OnThemeSelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (_isInitializing || ThemeComboBox.SelectedItem is not ComboBoxItem cbi)
-            {
-                return;
-            }
-
-            string mode = cbi.Tag as string ?? "System";
-            _settingsService.Update(s => s.ThemeMode = mode);
-            _themeManager.ApplyTheme(mode);
         }
 
         private void OnAddExclusionClick(object sender, RoutedEventArgs e)
@@ -670,7 +844,6 @@ namespace ClearCore.UI
             string sortTag = (AppsSortComboBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "Size";
             if (string.Equals(sortTag, "Unused", StringComparison.OrdinalIgnoreCase))
             {
-                // Apps with oldest LastUsedUtc (or no recent usage detected + large size) sort first
                 query = query
                     .OrderBy(a => a.LastUsedUtc ?? DateTime.MinValue)
                     .ThenByDescending(a => a.SizeBytes);
@@ -723,7 +896,7 @@ namespace ClearCore.UI
             _monitorService.RamCleanCompleted -= OnRamCleanCompleted;
             _monitorService.DiskCleanCompleted -= OnDiskCleanCompleted;
             _memoryCleaner.CleaningStateChanged -= OnCleaningStateChanged;
-            _themeManager.ThemeChanged -= OnThemeChanged;
+            _themeService.AppThemeChanged -= OnAppThemeChanged;
             LocalizationService.Instance.LanguageChanged -= OnLanguageChanged;
         }
     }
