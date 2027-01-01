@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <PlatformTarget>x64</PlatformTarget>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+    <RetainVMGarbageCollection>false</RetainVMGarbageCollection>
+    <GarbageCollectionAdaptationMode>1</GarbageCollectionAdaptationMode>
+    <TieredPGO>false</TieredPGO>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\techmate.ico</ApplicationIcon>
+    <AssemblyName>TechMate</AssemblyName>
+    <RootNamespace>TechMate</RootNamespace>
+    <Product>TechMate</Product>
+    <Version>2.1.0</Version>
+    <AssemblyVersion>2.1.0.0</AssemblyVersion>
+    <FileVersion>2.1.0.0</FileVersion>
+    <Authors>Ahmed Farahat</Authors>
+    <Company>Ahmed Farahat</Company>
+    <Copyright>Copyright © 2027 Ahmed Farahat</Copyright>
+    <Description>Lightweight Windows 11 RAM optimizer, safe deep C: cleaner, and unused app analyzer with an animated engineer companion.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="9" />
+    <InternalsVisibleTo Include="TechMate.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\techmate.ico" />
+    <Resource Include="Assets\techmate.png" />
+    <Resource Include="Assets\techmate_mascot.png" />
+  </ItemGroup>
+
+</Project>
