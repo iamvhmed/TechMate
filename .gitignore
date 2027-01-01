@@ -1,0 +1,25 @@
+## Build outputs
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+TestResults/
+publish/
+
+## Visual Studio / IDE
+.vs/
+.vscode/
+*.user
+*.userosscache
+*.suo
+*.sln.docstates
+*.DotSettings.user
+
+## Temporary & runtime files
+*.tmp
+*.temp
+*.bak
+*.old_*
+*.swp
+Thumbs.db
+Desktop.ini
